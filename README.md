@@ -49,6 +49,7 @@ To ensure you have an up to date copy of the web app in your binary, you should:
 - `pnpm build`
 - `cd ..`
 - `go build`
+- `./fs4`
 
 The Go app is hardcoded to listen on port 8080.
 
@@ -56,7 +57,7 @@ For a faster feedback loop and more developer friendly process, you can run
 the webapp's dev server alongside the Go backend:
 
 ```
-$ cd web
+$ cd ../web
 $ pnpm start
 ```
 
