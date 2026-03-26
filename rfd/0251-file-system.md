@@ -2,6 +2,8 @@
 This request for discussion is a design document for Khang V. Tran's technical challenge
 # Why
 As a candidate for the position of Full Stack Software Engineer, one must fulfill the challenge of building a file system that satisfies a set of functional and on functional requirements.
+This document serves as a design doc
+
 ### Functional Requirements
 - Users should be able to log in and get authenticated with an API
 - Users should be able to log out
@@ -29,7 +31,7 @@ As a candidate for the position of Full Stack Software Engineer, one must fulfil
 The user accesses the application through web browsers at localhost:3000 and lands in the log in page
 ![landingpage.jpg](landingpage.jpg)
 
-After loggin in, the user lands at the root directory of the file system. In this project, the root directory is the root of the repo
+After logging in, the user lands at the root directory of the file system. In this project, the root directory is the root of the repo
 ![root.jpg](root.jpg)
 
 When the user clicks a directory:
@@ -60,8 +62,37 @@ The user clicks on the `Sign Out` button, the application opens the sign in page
 In addition, the user can also directly navigate using URL without authentication. In such case, the user will be prompted to log in
 After logging in, the user will land at the directory path together with the state that they request originally.
 
+### URL Navigation and Statefulness
+The user can navigate through the file system using the browser URL.
+The application is stateful and no state is loss upon refresh
+
+URL Structure
+- Protocol: https. enforced through TLS
+- Base URL: localhost
+- Port: 3000 (for react web page) or 8080 (callAPI server directly)
+- API end point: /api/\<service\>
+- Queries:
+  - path: string
+  - filer: string
+  - sort: string, one of `name`, `type`, `size`
+  - order: string, one of `asc`, `desc`
+
+Example:
+```go
+https://localhost:8080/api/filesystem?path=/web/src/test?filter=file&sort=name&order=desc
+```
+
 ## API
-**Path: /api/login**
+#### **Path: /api/login**
+
+This API expects username and password string. Upon receiving the request, it will hash the password, check it against the database.
+If the hashsed password matches, the API will generate a token and associate that token to the username and save it into memory. This Token will be returned to the api callers.
+```go
+type LoginRequest struct {
+    Username string `json:"username,omitempty"`
+	Password string `json: "password, omitempty"`
+}
+```
 
 response schema:
 ```go
@@ -71,9 +102,20 @@ type LoginResponse struct {
 }
 ```
 
-**Path: /api/logout**
+---
+#### **Path: /api/logout**
 
-**Path: /api/filesystem**
+bearer: contains token
+This API will delete the token in memory and affectively end the session for this user.
+All subsequents api calls will require creating new session, which means the user will have to log in again.
+
+---
+#### **Path: /api/filesystem**
+
+This API accept the request that carry a token, which will be check against a user in memory.
+If the user exists, it will get the files in the current directory and send it back to the callers.
+
+bearer: contains token
 
 response schema:
 ```go
