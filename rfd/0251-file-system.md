@@ -179,8 +179,9 @@ malformed path parameter: 400 Bad Request
 http.ListenAndServeTLS(":443", "server.crt", "server.key", mux)
 // I use 443 here since it is commonly used to represent https
 ```
- It negotiates with the clients and accepts a TLS version of at least 1.2 and at most 1.3.
- If a request comes in unsecured (i.e, http instead of https), it will fail.
+ For quick comparison between 1.2 and 1.3, the latter has lower latency, more modern cipher, more encryption for hanshake.
+ If a client supports TLS 1.3, Go will automatically use it instead of TLS 1.2.
+ With this, if a request comes in unsecured (i.e, http instead of https), it will fail.
 
 - **Password hashing**: tentatively, the implementation will use bcrypt, which use Blowfish algorithm
 - **Preventing Path Traversal**:
