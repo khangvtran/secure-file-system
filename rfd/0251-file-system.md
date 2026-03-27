@@ -32,7 +32,7 @@ The user accesses the application through web browsers at localhost:3000 and lan
 ![landingpage.jpg](landingpage.jpg)
 
 After logging in, the user lands at the root directory of the file system. In this project, the root directory is the root of the repo
-![root.jpg](root.jpg) <- need replace
+![root.jpg](root.jpg)
 
 When the user clicks a directory:
 - The application updates the URL to include the new path
@@ -53,8 +53,7 @@ On page reload:
 - The application parses the URL parameters
 - Restores the path, filter, and sorting state
 - Renders the file list accordingly
-
-![filterAndSort.jpg](filterAndSort.jpg) <- need replace
+![filterAndSort.jpg](filterAndSort.jpg)
 
 The user clicks on the `Sign Out` button, the application opens the sign in page again
 ![loggedOut.drawio.jpg](loggedOut.drawio.jpg)
