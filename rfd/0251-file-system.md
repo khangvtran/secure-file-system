@@ -45,7 +45,7 @@ When a sort option is selected:
 - The sorting order toggles between ascending and descending
 - The displayed file list updates accordingly
 - The application updates the URL to reflect the current state:
-```azure
+```text
 /?path=/current/path&filter=file&sort=name&order=asc
 ```
 
@@ -73,20 +73,21 @@ URL Structure
 - API end point: /api/\<service\>
 - Queries:
   - path: string
-  - filer: string
+  - filter: string
   - sort: string, one of `name`, `type`, `size`
   - order: string, one of `asc`, `desc`
 
 Example:
-```go
-https://localhost:8080/api/filesystem?path=/web/src/test?filter=file&sort=name&order=desc
+```text
+https://localhost:8080/api/filesystem?path=/web/src/test&filter=file&sort=name&order=desc
 ```
 
 ## API
 #### **Path: /api/login**
+http method: POST
 
-This API expects username and password string. Upon receiving the request, it will hash the password, check it against the database.
-If the hashsed password matches, the API will generate a token and associate that token to the username and save it into memory. This Token will be returned to the api callers.
+This API expects username and password string. Upon receiving the request, it will hash the password, check it against the map between username and hashed password in memory.
+If the hashed password matches, the API will generate a token and associate that token to the username and save it into memory. This Token will be returned to the api callers.
 ```go
 type LoginRequest struct {
     Username string `json:"username,omitempty"`
@@ -101,19 +102,24 @@ type LoginResponse struct {
     Username string `json:"username,omitempty"`
 }
 ```
+success response code: 200
 
 ---
 #### **Path: /api/logout**
-
+http methid: POST
 bearer: contains token
 This API will delete the token in memory and affectively end the session for this user.
 All subsequents api calls will require creating new session, which means the user will have to log in again.
 
+success response code: 200
+
 ---
 #### **Path: /api/filesystem**
+http method: GET 
 
 This API accept the request that carry a token, which will be check against a user in memory.
-If the user exists, it will get the files in the current directory and send it back to the callers.
+we set up a hash map to map the access token to the username. if the access token can be found in that hash map, it means the user exists and their credentials has been validate.
+After the `access token` is validated, the array of files and directories for the path will be retrieved and responded. 
 
 bearer: contains token
 
@@ -138,16 +144,41 @@ type DirectoryResponse struct {
 	Size     int64            `json:"size"`
 	Contents []DirectoryEntry `json:"contents"`
 }
+
 ```
+success response code: 200
+
 
 ## Security
-- TLS: The backend API sets up and enforces TLS. Ifa request comes in without unsecured (i.e, http instead of https), it will fail
-- Authentication: the tentative direction is session/token. For this project, we hard code the usernames and password for a number of users. 
-he password itself will be hashed and saved into a database. When a users log in with their credentials (username/password).
-If the username/password are good, the backend api generate a token, associate it with the username and save it in memory.
-In the subsequent request, the react front end and curl request will assign that token into the bearer and the api will check for it.
-Upon logging out, this username/token will be deleted in memory.
-
+- **TLS Version**:
+This is the tentative set up for TLS with the self signed certs. It negotiates with the clients and accepts a TLS version of at least 1.2 and at most 1.3 
+```
+http.ListenAndServeTLS(":443", "cert.pem", "key.pem", nil)
+```
+- **Password hashing**: tentatively, the implementation will use bcrypt, which use Blowfish algorithm
+- **Preventing Path Traversal**:
+  Defining the baseDir (the root dir of the project)
+  Normalize the path provide by the user
+  Build the full path (baseDir + normalized path)
+  Resolve the full Path
+  Check whether the path leads out the base dir
+  Reject it if it is
+- **TLS**: The backend API sets up and enforces TLS. Ifa request comes in unsecured (i.e, http instead of https), it will fail
+- **Authentication**: the tentative direction is session/token. For this project, we hard code the usernames and password for a number of users. 
+The password itself will be hashed and saved into memory. 
+  - When a users log in with their credentials (username/password), If the username/password match those in the backend, the backend api generate a token, and then associate it with the username and save it in memory.
+  - This token will have a TTL (Time to Live)
+  - The api then respond to the caller (browser or curl caller). The browser then store it into local storage, in which the token will be persistent even in the event of the page being refreshed.
+  - In the subsequent request, the React front end and curl request will assign that token into the bearer and the api will check for it.
+    Upon logging out, this username/token will be deleted in memory.
+  - Regarding session expiry: in this design, token expired is effectively session expired. If an api request carries an expired token, 
+    the backend API will delete that token in memory and respond with code 401 to the caller
+    The browser, upon receive code 401, will delete the token in local storage. 
+    An approach is to have one short TTL `access token` (15 mins) and a longer TTL `refresh token` (8 hours). 
+    If the front end browser receives 401, it will automatically check if the `refresh token` is still valid and if so, send an refresh api call (e.g, /api/auth/refresh), which carries the `refresh token`, the backend will validate that refresh token and issue a new `access token`.
+    It goes without saying that when the refresh token itself is also expired, then user need to log out and log back in.
+- **Token phishing prevention**: all network traffic must be done with https. `access token` are set up to be short live.
+    
 ## Privacy
 Assuming that privacy here means the data privacy for user, it is ot applicable for the scope of this project
 
@@ -177,7 +208,5 @@ The test plan will also assess the error handling for negative cases. The cases 
 - url navigation with the wrong API endpoint.
 - url navigation with non-existing directory path.
 - the request contains invalid query param (e.g, the query contains sorting direction asc/desc but no sorting field).
-- Internal Server Error
-
 
 
