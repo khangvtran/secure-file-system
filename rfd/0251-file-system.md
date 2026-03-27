@@ -32,7 +32,7 @@ The user accesses the application through web browsers at localhost:3000 and lan
 ![landingpage.jpg](landingpage.jpg)
 
 After logging in, the user lands at the root directory of the file system. In this project, the root directory is the root of the repo
-![root.jpg](root.jpg)
+![root.jpg](root.jpg) <- need replace
 
 When the user clicks a directory:
 - The application updates the URL to include the new path
@@ -44,9 +44,9 @@ The user can filter files by entering a substring (e.g., "file") and sort by att
 When a sort option is selected:
 - The sorting order toggles between ascending and descending
 - The displayed file list updates accordingly
-- The application updates the URL to reflect the current state:
+- The application updates the URL to reflect the current state. Example:
 ```text
-/?path=/current/path&filter=file&sort=name&order=asc
+http://localhost:3000/files/web/src/components?filter=file&sort=name&order=asc
 ```
 
 On page reload:
@@ -54,7 +54,7 @@ On page reload:
 - Restores the path, filter, and sorting state
 - Renders the file list accordingly
 
-![filterAndSort.jpg](filterAndSort.jpg)
+![filterAndSort.jpg](filterAndSort.jpg) <- need replace
 
 The user clicks on the `Sign Out` button, the application opens the sign in page again
 ![loggedOut.drawio.jpg](loggedOut.drawio.jpg)
@@ -70,16 +70,20 @@ URL Structure
 - Protocol: https. enforced through TLS
 - Base URL: localhost
 - Port: 3000 (for react web page) or 8080 (callAPI server directly)
-- API end point: /api/\<service\>
+- Route prefix: `/files`
+  - Directory path: any directory segments after `/files`
 - Queries:
-  - path: string
   - filter: string
-  - sort: string, one of `name`, `type`, `size`
-  - order: string, one of `asc`, `desc`
+  - sort: string, one of `name` | `type` | `size`
+  - order: string, one of `asc` | `desc`
 
+Format
+```text
+https://localhost:3000/files/<directory-path>?filter=<filter-string>&sort=<sort-string>&order=<sort-order-string>
+```
 Example:
 ```text
-https://localhost:8080/api/filesystem?path=/web/src/test&filter=file&sort=name&order=desc
+https://localhost:3000/files/web/src/test?filter=file&sort=name&order=desc
 ```
 
 ## API
@@ -91,7 +95,7 @@ If the hashed password matches, the API will generate a token and associate that
 ```go
 type LoginRequest struct {
     Username string `json:"username,omitempty"`
-	Password string `json: "password, omitempty"`
+	Password string `json:"password,omitempty"`
 }
 ```
 
@@ -102,7 +106,9 @@ type LoginResponse struct {
     Username string `json:"username,omitempty"`
 }
 ```
-success response code: 200
+success response code: 200 OK
+missing username or password: 400 Bad Request
+invalid credentials: 401 Unauthorized
 
 ---
 #### **Path: /api/logout**
@@ -111,17 +117,31 @@ bearer: contains token
 This API will delete the token in memory and affectively end the session for this user.
 All subsequents api calls will require creating new session, which means the user will have to log in again.
 
-success response code: 200
+200: OK
+401: Unauthorized. Missing or invalid token
 
 ---
-#### **Path: /api/filesystem**
+#### **Path: /api/filesystem?path=<directory-path>**
 http method: GET 
 
 This API accept the request that carry a token, which will be check against a user in memory.
 we set up a hash map to map the access token to the username. if the access token can be found in that hash map, it means the user exists and their credentials has been validate.
 After the `access token` is validated, the array of files and directories for the path will be retrieved and responded. 
 
-bearer: contains token
+
+Format:
+```text
+https://localhost:8080/api/filesystem?path=<directory-path>
+
+```
+
+Example:
+```text
+https://localhost:8080/api/filesystem?path=/web/src/test
+```
+Only the `path` parameter is sent to the backend. Filtering and sorting are handled on the frontend.
+
+Bearer: contains token
 
 response schema:
 ```go
@@ -146,24 +166,30 @@ type DirectoryResponse struct {
 }
 
 ```
-success response code: 200
+directory returned successfully: 200 OK
+missing or invalid token: 401 Unauthorized
+valid token but path access not allowed: 403 Forbidden
+requested path does not exist: 404 Not Found
+malformed path parameter: 400 Bad Request
 
 
 ## Security
-- **TLS Version**:
-This is the tentative set up for TLS with the self signed certs. It negotiates with the clients and accepts a TLS version of at least 1.2 and at most 1.3 
+- **TLS Version**: The backend API sets up and enforces TLS. This is the tentative set up for TLS with the self-signed certs.
 ```
-http.ListenAndServeTLS(":443", "cert.pem", "key.pem", nil)
+http.ListenAndServeTLS(":443", "server.crt", "server.key", mux)
+// I use 443 here since it is commonly used to represent https
 ```
+ It negotiates with the clients and accepts a TLS version of at least 1.2 and at most 1.3.
+ If a request comes in unsecured (i.e, http instead of https), it will fail.
+
 - **Password hashing**: tentatively, the implementation will use bcrypt, which use Blowfish algorithm
 - **Preventing Path Traversal**:
-  Defining the baseDir (the root dir of the project)
-  Normalize the path provide by the user
-  Build the full path (baseDir + normalized path)
-  Resolve the full Path
-  Check whether the path leads out the base dir
-  Reject it if it is
-- **TLS**: The backend API sets up and enforces TLS. Ifa request comes in unsecured (i.e, http instead of https), it will fail
+  - Defining the baseDir (the root dir of the project)
+  - Normalize the path provide by the user
+  - Build the full path (baseDir + normalized path)
+  - Resolve the full Path
+  - Check whether the path leads out the base dir
+  - Reject it if it is
 - **Authentication**: the tentative direction is session/token. For this project, we hard code the usernames and password for a number of users. 
 The password itself will be hashed and saved into memory. 
   - When a users log in with their credentials (username/password), If the username/password match those in the backend, the backend api generate a token, and then associate it with the username and save it in memory.
@@ -177,7 +203,10 @@ The password itself will be hashed and saved into memory.
     An approach is to have one short TTL `access token` (15 mins) and a longer TTL `refresh token` (8 hours). 
     If the front end browser receives 401, it will automatically check if the `refresh token` is still valid and if so, send an refresh api call (e.g, /api/auth/refresh), which carries the `refresh token`, the backend will validate that refresh token and issue a new `access token`.
     It goes without saying that when the refresh token itself is also expired, then user need to log out and log back in.
-- **Token phishing prevention**: all network traffic must be done with https. `access token` are set up to be short live.
+- **CSRF**: This threat is prevented in this design. CSRF is a security vulnerability where the bad faith actor manipulates the victim browser into making state changing action on a website where the victim has already been authenticated. 
+The attack vector is to exploit automatic browser authorization (e.g, with cookies).
+In this design, our authentication mechanism is based on the token being retrieved from local storage and then manually attached into the headers of the request. The attacker can not make the browser automatically do this. Therefore, the CSRF threat is prevented.
+- **Token phishing prevention**: all network traffic must be done with https. In addition, the `access tokens` are set up to be short live. Hence, if one them got compromised, the potential damage will be limited.
     
 ## Privacy
 Assuming that privacy here means the data privacy for user, it is ot applicable for the scope of this project
