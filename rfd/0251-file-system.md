@@ -85,6 +85,38 @@ Example:
 https://localhost:3000/files/web/src/test?filter=file&sort=name&order=desc
 ```
 
+## Special character and URL Encoding
+One potential proble that we need to handle is the use of special characters (e.g, "?", "&", "="), which can appear in path or filter.
+These character, when being written into the URL can break it. 
+Therefore, we need to encode them before writing into the URL, and vice versa, decode them when reading from there.
+The tool we can use are encodeURIComponent for path and URLSearchParams for query params.
+Example:
+```typescript
+const directoryPath = "/web/My Files 1";
+const filter = "foo & =";
+const sort = "name";
+const order = "asc";
+```
+the final encoded URL string should look like
+```text
+/files/web/My%20Files%201?filter=foo+%26+%3D&sort=name&order=asc
+```
+And after that, we set the encoded url to the browser (read more: useNavigate)
+
+## Navigate with URL
+In this session, we discuss in detail one of the functional requirements: users should be able to navigate using the URL, which includes:
+- the user clicks around in the UI, and the URL updates
+- the user refreshes the page, and the same state comes back
+- the user uses the browser back/forward buttons
+- the user pastes a URL into a new tab and lands on the same view
+- the user can manually edit the URL and the app attempts to navigate to that state
+
+You can see that some of the items are already mentioned in other parts (e.g, the url being stateful)
+the concern here is that users often enter regular non encoded texts. For these, the browser usually encode them.
+However, the application must decode it properly to process the logic
+
+
+
 ## API
 #### **Path: /api/login**
 http method: POST
