@@ -152,7 +152,7 @@ All subsequents api calls will require creating new session, which means the use
 401: Unauthorized. Missing or invalid token
 
 ---
-#### **Path: /api/filesystem?path=<directory-path>**
+#### **Path: /api/files/<directory-path>**
 http method: GET 
 
 This API accept the request that carry a token, which will be check against a user in memory.
@@ -162,15 +162,14 @@ After the `access token` is validated, the array of files and directories for th
 
 Format:
 ```text
-https://localhost:8080/api/filesystem?path=<directory-path>
+https://localhost:8080/api/files<directory-path>
 
 ```
 
 Example:
 ```text
-https://localhost:8080/api/filesystem?path=/web/src/test
+https://localhost:8080/api/files/web/src/test
 ```
-Only the `path` parameter is sent to the backend. Filtering and sorting are handled on the frontend.
 
 Bearer: contains token
 
@@ -213,7 +212,13 @@ http.ListenAndServeTLS(":443", "server.crt", "server.key", mux)
  For quick comparison between 1.2 and 1.3, the latter has lower latency, more modern cipher, more encryption for hanshake.
  If a client supports TLS 1.3, Go will automatically use it instead of TLS 1.2.
  With this, if a request comes in unsecured (i.e, http instead of https), it will fail.
-
+- **Directory Scope Control**:
+To prevent the user to request for a path in the file system that is outside of the project directory. These measurement will be set:
+  - Defining the baseDir (the root dir of the project)
+  - Normalize the path provide by the user
+  - Build the full path (baseDir + normalized path)
+  - Resolve the full Path
+  - Check whether the path leads out the base dir. Reject it if it is.
 - **Password hashing**: tentatively, the implementation will use bcrypt, which use Blowfish algorithm
 - **Preventing Path Traversal**:
   - Defining the baseDir (the root dir of the project)
