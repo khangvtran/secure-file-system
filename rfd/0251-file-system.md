@@ -222,6 +222,8 @@ To prevent the user to request for a path in the file system that is off the pro
 - **Authentication**: the tentative direction is session/token. For this project, we hard code the usernames and password for a number of users. 
 The password itself will be hashed and saved into memory. 
   - When a users log in with their credentials (username/password), If the username/password match those in the backend, the backend api generate a token, and then associate it with the username and save it in memory.
+  - the token: random strings secured by cryptography. It is random, hard to guess.
+  ```token := base64.StdEncoding.EncodeToString(randomBytes(32))```
   - This token will have a TTL (Time to Live)
   - The api then respond to the caller (browser or curl caller). The browser then store it into local storage, in which the token will be persistent even in the event of the page being refreshed.
   - In the subsequent request, the React front end and curl request will assign that token into the bearer and the api will check for it.
