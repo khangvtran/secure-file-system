@@ -203,14 +203,10 @@ malformed path parameter: 400 Bad Request
 
 
 ## Security
-- **TLS Version**: The backend API sets up and enforces TLS. This is the tentative set up for TLS with the self-signed certs.
-```
-http.ListenAndServeTLS(":443", "server.crt", "server.key", mux)
-// I use 443 here since it is commonly used to represent https
-```
- For quick comparison between 1.2 and 1.3, the latter has lower latency, more modern cipher, more encryption for handshake.
- If a client supports TLS 1.3, Go will automatically use it instead of TLS 1.2.
- HTTP is not served; clients must use HTTPS explicitly.
+- **TLS Version**: The backend API sets up and enforces TLS.  HTTP is not served; clients must use HTTPS explicitly.
+ Currently, there are two version: 1.2 and 1.3 that Go will negogiate with the browser.
+ For a quick comparison between the two version, the latter has lower latency, more modern cipher, more encryption for handshake.
+ In this project, the minimum TLS version that we will go for is 1.3
 - **Directory Scope Control (Preventing Path Traversal) **:
 To prevent the user to request for a path in the file system that is off the project directory. These measurement will be implemented:
   - Defining the baseDir (the root dir of the project)
