@@ -208,24 +208,17 @@ malformed path parameter: 400 Bad Request
 http.ListenAndServeTLS(":443", "server.crt", "server.key", mux)
 // I use 443 here since it is commonly used to represent https
 ```
- For quick comparison between 1.2 and 1.3, the latter has lower latency, more modern cipher, more encryption for hanshake.
+ For quick comparison between 1.2 and 1.3, the latter has lower latency, more modern cipher, more encryption for handshake.
  If a client supports TLS 1.3, Go will automatically use it instead of TLS 1.2.
  With this, if a request comes in unsecured (i.e, http instead of https), it will fail.
-- **Directory Scope Control**:
-To prevent the user to request for a path in the file system that is outside of the project directory. These measurement will be set:
+- **Directory Scope Control (Preventing Path Traversal) **:
+To prevent the user to request for a path in the file system that is off the project directory. These measurement will be implemented:
   - Defining the baseDir (the root dir of the project)
   - Normalize the path provide by the user
   - Build the full path (baseDir + normalized path)
   - Resolve the full Path
   - Check whether the path leads out the base dir. Reject it if it is.
-- **Password hashing**: tentatively, the implementation will use bcrypt, which use Blowfish algorithm
-- **Preventing Path Traversal**:
-  - Defining the baseDir (the root dir of the project)
-  - Normalize the path provide by the user
-  - Build the full path (baseDir + normalized path)
-  - Resolve the full Path
-  - Check whether the path leads out the base dir
-  - Reject it if it is
+- **Password hashing**: tentatively, the implementation will use bcrypt, which is based on Blowfish algorithm
 - **Authentication**: the tentative direction is session/token. For this project, we hard code the usernames and password for a number of users. 
 The password itself will be hashed and saved into memory. 
   - When a users log in with their credentials (username/password), If the username/password match those in the backend, the backend api generate a token, and then associate it with the username and save it in memory.
