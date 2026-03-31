@@ -28,7 +28,8 @@ This document serves as a design doc
 ## UX
 
 ### User stories
-The user accesses the application through web browsers at localhost:3000 and lands in the log in page
+The user accesses the application through web browsers at localhost:3000 and lands in the login page
+
 ![landingpage.jpg](landingpage.jpg)
 
 After logging in, the user lands at the root directory of the file system. In this project, the root directory is the root of the repo
@@ -53,19 +54,27 @@ On page reload:
 - The application parses the URL parameters
 - Restores the path, filter, and sorting state
 - Renders the file list accordingly
+
 ![filterAndSort.jpg](filterAndSort.jpg)
 
 The user clicks on the `Sign Out` button, the application opens the sign in page again
+
 ![loggedOut.drawio.jpg](loggedOut.drawio.jpg)
 
 In addition, the user can also directly navigate using URL without authentication. In such case, the user will be prompted to log in
 After logging in, the user will land at the directory path together with the state that they request originally.
 
 ### URL Navigation and Statefulness
-The user can navigate through the file system using the browser URL.
+The user can navigate through the file system using the browser URL:
+- the user clicks around in the UI, and the URL updates
+- the user refreshes the page, and the same state comes back
+- the user uses the browser back/forward buttons
+- the user pastes a URL into a new tab and lands on the same view
+- the user can manually edit the URL and the app attempts to navigate to that state
+
 The application is stateful and no state is loss upon refresh
 
-URL Structure
+URL Structure:
 - Protocol: https. enforced through TLS
 - Base URL: localhost
 - Port: 3000 (for react web page) or 8080 (callAPI server directly)
@@ -103,19 +112,9 @@ the final encoded URL string should look like
 ```
 And after that, we set the encoded url to the browser (read more: useNavigate)
 
-## Navigate with URL
-In this session, we discuss in detail one of the functional requirements: users should be able to navigate using the URL, which includes:
-- the user clicks around in the UI, and the URL updates
-- the user refreshes the page, and the same state comes back
-- the user uses the browser back/forward buttons
-- the user pastes a URL into a new tab and lands on the same view
-- the user can manually edit the URL and the app attempts to navigate to that state
-
-You can see that some of the items are already mentioned in other parts (e.g, the url being stateful)
-the concern here is that users often enter regular non encoded texts. For these, the browser usually encode them.
+Previously, we have discussed the URL being stateful.
+Now, regarding url encoding/decoding, the concern is users often entering regular non encoded texts. For these, the browser should by default encode them.
 However, the application must decode it properly to process the logic
-
-
 
 ## API
 #### **Path: /api/login**
