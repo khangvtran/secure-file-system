@@ -72,7 +72,7 @@ The user can navigate through the file system using the browser URL:
 - the user pastes a URL into a new tab and lands on the same view
 - the user can manually edit the URL and the app attempts to navigate to that state
 
-The application is stateful and no state is loss upon refresh
+The application is stateful and no state is lost upon refresh
 
 URL Structure:
 - Protocol: https. enforced through TLS
@@ -139,7 +139,7 @@ type LoginResponse struct {
 
 - 200 OK: success response code
 - 400 Bad Request: missing username or password
-- 401 Unauthorized: invalid credentials 
+- 401 Unauthorized: invalid/expired cookie 
 
 ---
 #### **Path: /api/logout**
@@ -149,7 +149,7 @@ The backend reads the session cookie, and finds the corresponding session in mem
 It executes SetCookie to clear out the cookie in the browser
 
 - 204 No Content: logout successful
-- 401: Unauthorized. Missing or invalid/expired token
+- 401: Unauthorized. invalid/expired cookie
 
 ---
 #### **Path: /api/files/<directory-path>**
@@ -157,7 +157,9 @@ http method: GET
 
 This API accepts a request authenticated via session cookie.
 Upon receiving the request, the backend reads the session id from the the request and look up the session in its memory (hash map)
-If the session exists and has not expired, this api service will proceed with retrieving the content of the requested directory and return them in an array. 
+If the session exists and has not expired, this api service will proceed with retrieving the content of the requested directory and return them in an array.
+If the session is expired, it is deleted and the request returns 401 Unauthorized
+
 Format:
 ```text
 https://localhost:8080/api/files/<directory-path>
@@ -193,27 +195,27 @@ type DirectoryResponse struct {
 ```
 - 200 OK: directory returned successfully
 - 400 Bad Request: malformed path parameter
-- 401 Unauthorized: missing or invalid token
-- 403 Forbidden: valid token but path access not allowed
-- 404 Not Found: requested path does not exist:
+- 401 Unauthorized: invalid/expired cookie
+- 404 Not Found: requested path is invalid
 
 
 ## Security
 - **TLS Version**: The backend API sets up and enforces TLS.  HTTP is not served; clients must use HTTPS explicitly.
  Currently, there are two version: 1.2 and 1.3 that Go will negotiate with the browser.
  For a quick comparison between the two version, the latter has lower latency, more modern cipher, more encryption for handshake.
- In this project, the minimum TLS version that we will go for is 1.3. Clients that do not support TLS 1.3 will fail to connect
+ In this project, the minimum TLS version that we will go for is 1.3. Clients that do not support TLS 1.3 will fail to connect.
 - **Directory Scope Control (Preventing Path Traversal)**:
-To prevent the user to request for a path in the file system that is off the project directory. These measurement will be implemented:
+To prevent the user to request for a path in the file system that is off the project directory. These measures will be implemented:
   - Defining the baseDir (the root dir of the project)
-  - Normalize the path provide by the user
+  - Normalize the path provided by the users
   - Build the full path (baseDir + normalized path)
   - Resolve the full Path
   - Check whether the path leads out the base dir. Reject it if it is.
 - **Password hashing**: the implementation will use bcrypt, which is based on Blowfish algorithm
 - **Authentication**: the approach is to use Session Cookies
   - First, for this project, we set up a number of dummy users with hardcoded credentials (usernames/passwords). The password will be hashed and saved into memory.
-  - When a users log in with their credentials, If the username/ hashed password match the , the backend memory, we prepare a cookie to send back to the client. The cookie includes these attributes:
+  - When a users log in with their credentials, If the username/ hashed password match the stored credentials in the backend memory, we prepare a cookie to send back to the client. The cookie includes these attributes:
+    - Cookie Name: a string (e.g, session_id) that represents the cookie.
     - Value: a randomly generated session ID (using UUID), which is unguessable. We are going to use the "github.com/google/uuid" library to generate one.
     - MaxAge: cookie time to live (TTL) for the browser side
     - HttpOnly: set to true, to ensure that JavaScript script can not read it with document.cookie
@@ -238,7 +240,7 @@ To prevent the user to request for a path in the file system that is off the pro
   
     
 ## Privacy
-Assuming that privacy here means the data privacy for user, it is ot applicable for the scope of this project
+Assuming that privacy here means the data privacy for user, it is not applicable for the scope of this project
 
 
 ## Proto Specification
@@ -261,8 +263,8 @@ Not applicable for the scope of this project
 Not applicable for the scope of this project
 
 ## Test Plan
-The candidate will create a few unit test for scenarios that make sense. the granularity of these tests is to be determined from the discussion of the candidate and the interviewer team.
-The test plan will also assess the error handling for negative cases. The cases include but not limit to:
+The candidate will create a few unit test for scenarios that make sense to this project. the granularity of these tests is to be determined from the discussion of the candidate and the interviewer team.
+The test plan will also assess the error handling for negative cases. The cases include but not limited to:
 - url navigation with the wrong API endpoint.
 - url navigation with non-existing directory path.
 - the request contains invalid query param (e.g, the query contains sorting direction asc/desc but no sorting field).
