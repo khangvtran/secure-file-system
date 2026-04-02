@@ -1,8 +1,11 @@
 package api
 
 import (
+	"fmt"
 	"io/fs"
+	"log"
 	"net/http"
+	"os"
 )
 
 // Server serves the directory browser API and webapp.
@@ -18,6 +21,7 @@ func NewServer(webassets fs.FS) (*Server, error) {
 
 	// API routes
 	mux.Handle("/api/hello", http.HandlerFunc(s.hello))
+	mux.Handle("/api/files/{dirpath...}", http.HandlerFunc(s.files))
 
 	// web assets
 	hfs := http.FS(webassets)
