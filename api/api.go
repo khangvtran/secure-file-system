@@ -40,4 +40,21 @@ func (s *Server) ListenAndServe(addr string) error {
 // hello is an example API endpoint
 func (s *Server) hello(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("Hello"))
+	dirPath := "./web" // Current directory, replace with your path
+
+	files, err := os.ReadDir(dirPath)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Printf("Listing contents of %s:\n", dirPath)
+	for _, file := range files {
+		// You can use file.Name() to get the name
+		// and file.IsDir() to check if it's a directory
+		if !file.IsDir() {
+			fmt.Println("- File:", file.Name())
+		} else {
+			fmt.Println("- Directory:", file.Name())
+		}
+	}
 }
