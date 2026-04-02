@@ -5,24 +5,26 @@ import {DirectoryEntry} from "./FileSystemType";
 import {useMemo, useState} from "react";
 
 export default function FileSystem() {
+    // what user is currently typing
+    const [inputValue, setInputValue] = useState("");
 
-    // filter logic
-    const [filterStr, setFilterStr] = useState('');
-    const filterCol = 'name';
+    // what is actually used to filter the table
+    const [appliedFilter, setAppliedFilter] = useState("");
+
+    const filterCol = "name";
 
     const filteredEntries = useMemo(() => {
-        if (!filterStr.trim()) {
+        if (!appliedFilter.trim()) {
             return directoryEntries;
         }
 
         return directoryEntries.filter((entry) =>
-            entry.name.toLowerCase().includes(filterStr.toLowerCase())
+            entry.name.toLowerCase().includes(appliedFilter.toLowerCase())
         );
-    }, [filterStr]);
+    }, [appliedFilter]);
 
-    const { directoryEntry, requestSort, sortCfg } = sortableTable(filteredEntries);
+    const {directoryEntry, requestSort, sortCfg} = sortableTable(filteredEntries);
 
-    // support sorting
     const getClassNamesFor = (name: keyof DirectoryEntry): string => {
         if (!sortCfg.key) {
             return "";
@@ -30,14 +32,24 @@ export default function FileSystem() {
         return sortCfg.key === name ? sortCfg.order : "";
     };
 
+    const handleFilter = () => {
+        setAppliedFilter(inputValue);
+    };
+
     return (
         <div>
+            <div className="filter-row">
             <input
                 type="text"
                 placeholder={`Filter table by ${filterCol}...`}
-                value={filterStr}
-                onChange={(e) => setFilterStr(e.target.value)}
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
             />
+
+            <button type="button" onClick={handleFilter}>
+                Filter
+            </button>
+            </div>
 
             <table className="file-table">
                 <thead>
@@ -46,7 +58,7 @@ export default function FileSystem() {
                         <button
                             type="button"
                             onClick={() => requestSort("name")}
-                            className={getClassNamesFor("name") ?? ""}
+                            className={getClassNamesFor("name")}
                         >
                             Name
                         </button>
@@ -55,7 +67,7 @@ export default function FileSystem() {
                         <button
                             type="button"
                             onClick={() => requestSort("type")}
-                            className={getClassNamesFor("type") ?? ""}
+                            className={getClassNamesFor("type")}
                         >
                             Type
                         </button>
@@ -64,7 +76,7 @@ export default function FileSystem() {
                         <button
                             type="button"
                             onClick={() => requestSort("size")}
-                            className={getClassNamesFor("size") ?? ""}
+                            className={getClassNamesFor("size")}
                         >
                             Size
                         </button>

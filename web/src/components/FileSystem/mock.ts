@@ -2,28 +2,28 @@ import {DirectoryEntry} from "./FileSystemType";
 
 export const directoryEntries: DirectoryEntry[] = [
     {
-        name: "file1",
-        type: "file",
-        size: 20
+        "name": "App.test.tsx",
+        "type": "file",
+        "size": 274
     },
     {
-        name: "file2",
-        type: "file",
-        size: 15
+        "name": "App.tsx",
+        "type": "file",
+        "size": 586
     },
     {
-        name: "dir1",
-        type: "dir",
-        size: 30
+        "name": "boot.tsx",
+        "type": "file",
+        "size": 230
     },
     {
-        name: "file3",
-        type: "file",
-        size: 10
+        "name": "components",
+        "type": "dir",
+        "size": 96
     },
     {
-        name: "dir2",
-        type: "dir",
-        size: 35
-    },
+        "name": "test",
+        "type": "dir",
+        "size": 96
+    }
 ]
