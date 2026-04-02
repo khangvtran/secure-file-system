@@ -6,13 +6,17 @@ import {useMemo, useState} from "react";
 
 export default function FileSystem() {
     // what user is currently typing
+    // inputValue is a useState, it is set with every key stroke onChange of the filter input box
     const [inputValue, setInputValue] = useState("");
 
     // what is actually used to filter the table
+    // appliedFilter is a useState, it is set onClick with the button
     const [appliedFilter, setAppliedFilter] = useState("");
 
     const filterCol = "name";
 
+    // filteredEntries is a useMemo, it returns the entire diredirectoryEntries if appliedFIlter is empty,
+    // else it only returns those entries that include the string of appliedFilter
     const filteredEntries = useMemo(() => {
         if (!appliedFilter.trim()) {
             return directoryEntries;
@@ -39,16 +43,20 @@ export default function FileSystem() {
     return (
         <div>
             <div className="filter-row">
-            <input
-                type="text"
-                placeholder={`Filter table by ${filterCol}...`}
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-            />
+                <input
+                    type="text"
+                    placeholder={`Filter table by ${filterCol}...`}
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                />
 
-            <button type="button" onClick={handleFilter}>
-                Filter
-            </button>
+                <button type="button" onClick={handleFilter}>
+                    Filter
+                </button>
+            </div>
+
+            <div className={"sorting-description"}>
+                <span>Toggle sorting ascending/descending by clicking on the field name </span>
             </div>
 
             <table className="file-table">
@@ -84,6 +92,7 @@ export default function FileSystem() {
                 </tr>
                 </thead>
 
+                {/*directoryEntry then is mapped into the row*/}
                 <tbody>
                 {directoryEntry.map((entry) => (
                     <tr key={entry.name}>

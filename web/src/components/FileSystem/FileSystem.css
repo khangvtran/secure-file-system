@@ -36,5 +36,10 @@ button {
 }
 
 .filter-row {
-    margin-bottom: 8px;
+    margin-bottom: 5px;
+}
+
+.sorting-description {
+    margin-top: 3px;
+    margin-bottom: 3px;
 }
