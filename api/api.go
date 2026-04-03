@@ -1,11 +1,8 @@
 package api
 
 import (
-	"fmt"
 	"io/fs"
-	"log"
 	"net/http"
-	"os"
 )
 
 // Server serves the directory browser API and webapp.
@@ -41,24 +38,7 @@ func (s *Server) ListenAndServe(addr string) error {
 	return http.ListenAndServe(addr, s.handler)
 }
 
-// hello is an example API endpoint
-func (s *Server) hello(w http.ResponseWriter, r *http.Request) {
-	w.Write([]byte("Hello"))
-	dirPath := "./web" // Current directory, replace with your path
+func (s *Server) ListenAndServeTLS(addr string, cert string, key string) error {
+	return http.ListenAndServeTLS(addr, cert, key, s.handler)
 
-	files, err := os.ReadDir(dirPath)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	fmt.Printf("Listing contents of %s:\n", dirPath)
-	for _, file := range files {
-		// You can use file.Name() to get the name
-		// and file.IsDir() to check if it's a directory
-		if !file.IsDir() {
-			fmt.Println("- File:", file.Name())
-		} else {
-			fmt.Println("- Directory:", file.Name())
-		}
-	}
 }
