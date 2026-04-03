@@ -13,8 +13,6 @@ export default function FileSystem() {
     // appliedFilter is a useState, it is set onClick with the button
     const [appliedFilter, setAppliedFilter] = useState("");
 
-    const filterCol = "name";
-
     // filteredEntries is a useMemo, it returns the entire diredirectoryEntries if appliedFIlter is empty,
     // else it only returns those entries that include the string of appliedFilter
     const filteredEntries = useMemo(() => {
@@ -46,7 +44,7 @@ export default function FileSystem() {
             <form className="filter-row" onSubmit={handleFilterSubmit}>
                 <input
                     type="text"
-                    placeholder={`Filter table by ${filterCol}...`}
+                    placeholder={`Filter table by name...`}
                     value={inputValue}
                     onChange={(e) => setInputValue(e.target.value)}
                 />
@@ -57,7 +55,7 @@ export default function FileSystem() {
             </form>
 
             <div className={"sorting-description"}>
-                <span>Toggle sorting ascending/descending by clicking on the field name </span>
+                Toggle sorting ascending/descending by clicking on the field name
             </div>
 
             <table className="file-table">
