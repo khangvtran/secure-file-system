@@ -36,13 +36,14 @@ export default function FileSystem() {
         return sortCfg.key === name ? sortCfg.order : "";
     };
 
-    const handleFilter = () => {
+    const handleFilterSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
         setAppliedFilter(inputValue);
     };
 
     return (
         <div>
-            <div className="filter-row">
+            <form className="filter-row" onSubmit={handleFilterSubmit}>
                 <input
                     type="text"
                     placeholder={`Filter table by ${filterCol}...`}
@@ -50,10 +51,10 @@ export default function FileSystem() {
                     onChange={(e) => setInputValue(e.target.value)}
                 />
 
-                <button type="button" onClick={handleFilter}>
+                <button type="submit">
                     Filter
                 </button>
-            </div>
+            </form>
 
             <div className={"sorting-description"}>
                 <span>Toggle sorting ascending/descending by clicking on the field name </span>
