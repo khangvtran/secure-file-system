@@ -10,6 +10,8 @@ import (
 )
 
 const listenPort = 8080
+const certFile = "cert-key/teleport-server.crt"
+const keyFile = "cert-key/teleport-server.key"
 
 //go:embed web/dist
 var assets embed.FS
@@ -25,5 +27,8 @@ func main() {
 		log.Fatalln(err)
 	}
 
-	log.Fatalln(s.ListenAndServe(fmt.Sprintf("localhost:%d", listenPort)))
+	//log.Fatalln(s.ListenAndServe(fmt.Sprintf("localhost:%d", listenPort)))
+	address := fmt.Sprintf("localhost:%d", listenPort)
+	log.Fatalln(s.ListenAndServeTLS(address, certFile, keyFile))
+
 }
