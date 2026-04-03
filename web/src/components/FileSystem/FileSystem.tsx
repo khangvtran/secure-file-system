@@ -25,7 +25,7 @@ export default function FileSystem() {
         return directoryEntries.filter((entry) =>
             entry.name.toLowerCase().includes(appliedFilter.toLowerCase())
         );
-    }, [appliedFilter]);
+    }, [appliedFilter, directoryEntries]);
 
     const {directoryEntry, requestSort, sortCfg} = sortableTable(filteredEntries);
 
