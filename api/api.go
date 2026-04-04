@@ -7,18 +7,25 @@ import (
 
 // Server serves the directory browser API and webapp.
 type Server struct {
-	handler http.Handler
+	handler  http.Handler
+	users    map[string]string // username string -> hashed password string
+	sessions map[string]string // sessionID string -> username string
 }
 
 // NewServer creates a directory browser server.
 // It serves webassets from the provided filesystem.
 func NewServer(webassets fs.FS) (*Server, error) {
 	mux := http.NewServeMux()
-	s := &Server{handler: mux}
+	s := &Server{
+		handler:  mux,
+		users:    createHashedUsers(),
+		sessions: make(map[string]string),
+	}
 
 	// API routes
 	mux.Handle("/api/hello", http.HandlerFunc(s.hello))
 	mux.Handle("/api/files/{dirpath...}", http.HandlerFunc(s.files))
+	mux.Handle("/api/login", http.HandlerFunc(s.login))
 
 	// web assets
 	hfs := http.FS(webassets)
