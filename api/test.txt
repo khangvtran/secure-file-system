@@ -1,0 +1,62 @@
+Quick Testing with cURL to verify
+these functionalities of API services:
+- Login
+- Call endpoint with session cookie
+- Call endpoint without session cookie
+- Log out
+- Call endpoint after logging out (cookie has been unset, and session has been deleted)
+
+
+1. curl Login. Backend creates session and sets cookie
+Request:
+curl -X POST \
+  --cacert cert-key/teleport-server.crt \
+  -H "Content-Type: application/json" \
+  -d '{"username":"user0","password":"dummypassword0"}' \
+  -c cookies.txt \
+  https://localhost:8080/api/login
+
+  Response:
+{"username":"user0","message":"Login successful"}
+
+------
+
+2. Access files api endpoint (should succeed)
+Request:
+curl --cacert cert-key/teleport-server.crt \
+  -b cookies.txt \
+  https://localhost:8080/api/files/web/src
+
+Response:
+{"name":"./web/src","type":"dir","size":0,"contents":[{"name":"App.test.tsx","type":"file","size":274},{"name":"App.tsx","type":"file","size":586},{"name":"boot.tsx","type":"file","size":230},{"name":"test","type":"dir","size":96}]}
+
+This confirms the auth works.
+------
+
+3. Access without cookie (should fail)
+Request:
+curl --cacert cert-key/teleport-server.crt \
+  https://localhost:8080/api/files/web/src
+
+Response:
+Unauthorized. Missing or invalid cookie
+
+
+-------
+
+4. Logout -> backend deletes session and unsets cookie
+curl -X POST \
+  --cacert cert-key/teleport-server.crt \
+  -b cookies.txt \
+  https://localhost:8080/api/logout
+
+---------
+
+5. Access after logout (should fail)
+Request:
+curl --cacert cert-key/teleport-server.crt \
+  -b cookies.txt \
+  https://localhost:8080/api/files/web/src
+
+Response:
+Unauthorized. Session ID not found
