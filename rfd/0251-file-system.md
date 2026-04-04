@@ -138,8 +138,8 @@ type LoginResponse struct {
 ```
 
 - 200 OK: success response code
-- 400 Bad Request: missing username or password
-- 401 Unauthorized: invalid/expired cookie 
+- 400 Bad Request: missing username or password? Invalid request body
+- 401 Unauthorized: Invalid username or password
 
 ---
 #### **Path: /api/logout**

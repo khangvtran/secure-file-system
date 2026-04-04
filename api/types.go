@@ -1,5 +1,17 @@
 package api
 
+// Login
+type LoginRequest struct {
+	Username string `json:"username,omitempty"`
+	Password string `json:"password,omitempty"`
+}
+
+type LoginResponse struct {
+	Username string `json:"username,omitempty"`
+	Message  string `json:"message,omitempty"`
+}
+
+// Types for Entry of the directories
 type EntryType string
 
 const (
