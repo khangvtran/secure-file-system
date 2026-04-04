@@ -3,15 +3,46 @@ package api
 import (
 	"encoding/json"
 	"fmt"
-	"log"
 	"net/http"
 	"os"
 )
 
 func (s *Server) files(w http.ResponseWriter, r *http.Request) {
+	// check http method
+	if r.Method != http.MethodGet {
+		http.Error(w, "http method invalid", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// retriev the cookie in the request
+	c, err := r.Cookie("session_id")
+	if err != nil {
+		if err == http.ErrNoCookie {
+			http.Error(w, "Unauthorized. Missing cookie", http.StatusUnauthorized)
+			return
+		}
+		http.Error(w, "Unauthorized. Error when getting cookie", http.StatusUnauthorized)
+		return
+	}
+
+	// retrieve the in-memory session from the sessionId (the cookie's value)
+	sessionId := c.Value
+	userSession, ok := s.sessions[sessionId]
+	if !ok {
+		http.Error(w, "Unauthorized. Session ID not found", http.StatusUnauthorized)
+		return
+	}
+
+	// server side checking if the session token has not expired
+	// as described in the design proposal, this step is for the server to independently check for session expiration
+	if userSession.isExpired() {
+		delete(s.sessions, sessionId)
+		http.Error(w, "session expired", http.StatusUnauthorized)
+		return
+	}
+
 	dirPath := r.PathValue("dirpath")
 	dirPath = fmt.Sprintf("./%s", dirPath)
-	fmt.Println("dirPath: %s", dirPath)
 
 	files, err := os.ReadDir(dirPath)
 	if err != nil {
@@ -35,7 +66,8 @@ func (s *Server) files(w http.ResponseWriter, r *http.Request) {
 
 		fi, err := os.Stat(dirPath + "/" + fileName)
 		if err != nil {
-			log.Fatal(err)
+			http.Error(w, "failed to read file metadata", http.StatusInternalServerError)
+			return
 		}
 		fileSize := fi.Size()
 

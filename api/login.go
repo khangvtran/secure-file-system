@@ -24,7 +24,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// check against the memory storage to verify  if the user exists
-	hashedPassword, ok := s.users[loginRequest.Username]
+	hashedPassword, ok := s.usersHashedPassword[loginRequest.Username]
 	if !ok {
 		http.Error(w, "Invalid username or password", http.StatusUnauthorized)
 		return
@@ -40,10 +40,15 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 
 	// create a sessions id for the cookie
 	sessionID := uuid.NewString()
-	s.sessions[sessionID] = loginRequest.Username
+	ttl := time.Now().Add(120 * time.Minute)
+
+	// in memory session
+	s.sessions[sessionID] = Session{
+		Username: loginRequest.Username,
+		Expiry:   ttl,
+	}
 
 	// set the client cookie
-	ttl := time.Now().Add(120 * time.Minute)
 	http.SetCookie(w, &http.Cookie{
 		Name:     "session_id",
 		Value:    sessionID,
@@ -60,5 +65,4 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		Message:  "Login successful",
 	}
 	_ = json.NewEncoder(w).Encode(loginResponse)
-	//
 }

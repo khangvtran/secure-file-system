@@ -1,5 +1,24 @@
 package api
 
+import (
+	"net/http"
+	"time"
+)
+
+// Cookie Session and Server
+type Session struct {
+	Username string
+	Expiry   time.Time
+}
+
+// Server serves the directory browser API and webapp.
+type Server struct {
+	handler             http.Handler
+	usersHashedPassword map[string]string  // username string -> hashed password string
+	sessions            map[string]Session // sessionID string -> Session{} instance
+	//sessions map[string]string // sessionID string -> username string
+}
+
 // Login
 type LoginRequest struct {
 	Username string `json:"username,omitempty"`
