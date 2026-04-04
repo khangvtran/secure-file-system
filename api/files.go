@@ -17,11 +17,7 @@ func (s *Server) files(w http.ResponseWriter, r *http.Request) {
 	// retriev the cookie in the request
 	c, err := r.Cookie("session_id")
 	if err != nil {
-		if err == http.ErrNoCookie {
-			http.Error(w, "Unauthorized. Missing cookie", http.StatusUnauthorized)
-			return
-		}
-		http.Error(w, "Unauthorized. Error when getting cookie", http.StatusUnauthorized)
+		http.Error(w, "Unauthorized. Missing or invalid cookie", http.StatusUnauthorized)
 		return
 	}
 
