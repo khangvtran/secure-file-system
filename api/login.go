@@ -64,5 +64,6 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		Username: loginRequest.Username,
 		Message:  "Login successful",
 	}
+	w.WriteHeader(http.StatusOK)
 	_ = json.NewEncoder(w).Encode(loginResponse)
 }
