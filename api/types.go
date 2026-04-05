@@ -30,6 +30,11 @@ type LoginResponse struct {
 	Message  string `json:"message,omitempty"`
 }
 
+// Session
+type SessionResponse struct {
+	Message string `json:"message,omitempty"`
+}
+
 // Types for Entry of the directories
 type EntryType string
 

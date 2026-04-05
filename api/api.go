@@ -18,6 +18,7 @@ func NewServer(webassets fs.FS) (*Server, error) {
 	// API routes
 	mux.Handle("/api/hello", http.HandlerFunc(s.hello))
 	mux.Handle("/api/login", http.HandlerFunc(s.login))
+	mux.Handle("/api/session", http.HandlerFunc(s.session))
 	mux.Handle("/api/logout", http.HandlerFunc(s.logout))
 	mux.Handle("/api/files/{dirpath...}", http.HandlerFunc(s.files))
 
