@@ -10,7 +10,11 @@ const config = defineConfig({
     host: '0.0.0.0',
     port: 3000,
     proxy: {
-      '/api': 'http://localhost:8080',
+      "/api": {
+        target: "https://localhost:8080",
+        secure: false,
+      },
+
     },
   },
   test: {
