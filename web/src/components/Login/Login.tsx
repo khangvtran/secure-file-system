@@ -1,35 +1,31 @@
 import React, {useState} from "react";
+import "./Login.css"
 
+type Props = {
+    onLogin: () => void;
+};
 
-type LoginRespOk = { username: string; message: string };
-type LoginRespErr = { error?: string };
-
-export default function Login() {
+export default function Login({onLogin}: Props) {
     const [username, setUsernname] = useState("")
     const [password, setPassword] = useState("")
     const [err, setErr] = useState("")
 
-    async function submit(e: React.SubmitEvent<HTMLFormElement>){
+    async function submit(e: React.SubmitEvent<HTMLFormElement>) {
         e.preventDefault()
         setErr("")
         try {
             const res = await fetch("/api/login", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {"Content-Type": "application/json"},
                 credentials: "include",
-                body: JSON.stringify({ username, password }),
+                body: JSON.stringify({username, password}),
             })
-
-            const data = await res.json()
-
             if (!res.ok) {
-                if ("error" in data && data.error) {
-                    setErr(data.error)
-                } else {
-                    setErr("Login failed")
-                }
+                const message = await res.text();
+                setErr(message || "Login failed");
                 return;
             }
+            onLogin()
 
         } catch {
             setErr("An error occurred while logging in. Please check the backend and try again.");
@@ -37,27 +33,30 @@ export default function Login() {
     }
 
     return (
-        <div>
-            <h1>Login</h1>
-            <form onSubmit={submit}>
-                <div>
-                    <label>Username</label>
-                    <br/>
-                    <input value={username}
-                           onChange={(e) => setUsernname(e.target.value)}></input>
-                </div>
-                <div>
-                    <label>Password</label>
-                    <br/>
-                    <input type="password"
-                           value={password}
-                           onChange={(e) => setPassword(e.target.value)}></input>
-                </div>
-
-                <button type="submit">Submit</button>
-
-            </form>
+        <div className="login-page">
+            <div className="login-box">
+                <h1 className="login-title">Login to File System</h1>
+                {err && <div className="login-error">{err}</div>}
+                <form className="login-form" onSubmit={submit}>
+                    <div className="form-group">
+                        <label>Username</label>
+                        <input
+                            value={username}
+                            onChange={(e) => setUsernname(e.target.value)}
+                        />
+                    </div>
+                    <div className="form-group password-group">
+                        <label>Password</label>
+                        <input
+                            type="password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                        />
+                    </div>
+                    <button type="submit">Submit</button>
+                </form>
+            </div>
         </div>
-    )
+    );
 
 }
