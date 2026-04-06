@@ -2,17 +2,17 @@ import React, {useState} from "react";
 import "./Login.css"
 
 type Props = {
-    onLogin: () => void;
+    onLogin: () => void
 };
 
 export default function Login({onLogin}: Props) {
     const [username, setUsernname] = useState("")
     const [password, setPassword] = useState("")
-    const [err, setErr] = useState("")
+    const [loginErr, setLoginErr] = useState("")
 
     async function submit(e: React.SubmitEvent<HTMLFormElement>) {
         e.preventDefault()
-        setErr("")
+        setLoginErr("")
         try {
             const res = await fetch("/api/login", {
                 method: "POST",
@@ -21,22 +21,22 @@ export default function Login({onLogin}: Props) {
                 body: JSON.stringify({username, password}),
             })
             if (!res.ok) {
-                const message = await res.text();
-                setErr(message || "Login failed");
+                const message = await res.text()
+                setLoginErr(message || "Login failed")
                 return;
             }
             onLogin()
 
         } catch {
-            setErr("An error occurred while logging in. Please check the backend and try again.");
+            setLoginErr("An error occurred while logging in. Please check the backend and try again.")
         }
     }
 
     return (
         <div className="login-page">
             <div className="login-box">
-                <h1 className="login-title">Login to File System</h1>
-                {err && <div className="login-error">{err}</div>}
+                <h1 className="login-title">Top Security File System</h1>
+                {loginErr && <div className="login-error">{loginErr}</div>}
                 <form className="login-form" onSubmit={submit}>
                     <div className="form-group">
                         <label>Username</label>
