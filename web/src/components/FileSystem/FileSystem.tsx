@@ -4,7 +4,12 @@ import {sortableTable} from "../SortableTable/SortableTable";
 import {DirectoryEntry} from "./FileSystemType";
 import {useMemo, useState} from "react";
 
-export default function FileSystem() {
+type Props = {
+    logout: () => void;
+    logoutError: string
+};
+
+export default function FileSystem({logout, logoutError}: Props) {
     // what user is currently typing
     // inputValue is a useState, it is set with every key stroke onChange of the filter input box
     const [inputValue, setInputValue] = useState("");
@@ -102,6 +107,12 @@ export default function FileSystem() {
                 ))}
                 </tbody>
             </table>
+            <div>
+                <button type="button" onClick={logout} className="logout-button">
+                    Log out
+                </button>
+                {logoutError && <div>{logoutError}</div>}
+            </div>
         </div>
     );
 }

@@ -12,6 +12,7 @@ export function App() {
      */
     const [isAuthenticated, setIsAuthenticated] = useState(false)
     const [finishedAuthentication, setFinishedAuthentication] = useState(false)
+    const [logoutErr, setLogOutErr] = useState("")
 
     useEffect( () => {
         async function checkSession() {
@@ -35,8 +36,28 @@ export function App() {
         setIsAuthenticated(true)
     }
 
-    if (!finishedAuthentication) return <div>Verifying authentication...</div>;
-    if (!isAuthenticated) return <Login onLogin={onLogin} />;
-    return <FileSystem></FileSystem>;
+    async function onLogout() {
+        try{
+            // call the logout api, unset cookie and clear out the
+            const res = await fetch("/api/logout", {
+                method: "POST",
+                credentials: "include",
+            })
+            if (!res.ok) {
+                const message = await res.text();
+                setLogOutErr(message || "Logout failed");
+                return;
+            }
+            // flip the isAuthenticated state, effectively leads to the logout to landing page (login page in the UI)
+            setIsAuthenticated(false)
+        } catch {
+            setLogOutErr("An error occurred while logging out. Please check the backend and try again.")
+        }
+
+    }
+
+    if (!finishedAuthentication) return <div>Verifying authentication...</div>
+    if (!isAuthenticated) return <Login onLogin={onLogin} />
+    return <FileSystem logout={onLogout} logoutError={logoutErr}></FileSystem>
 
 }
