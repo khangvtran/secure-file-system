@@ -142,6 +142,15 @@ type LoginResponse struct {
 - 401 Unauthorized: Invalid username or password
 
 ---
+#### **Path: /api/session**
+httmp method: GET
+the backend receuve the session token, and check the sessionid whether it can be found in memory
+It then check for session expiry.
+Finally, it respond to inform that the session is valid
+- 200: OK. Session is still valid
+- 401: Unauthorized. Missing or invalid cookie/ Session ID not found/ session expired
+
+---
 #### **Path: /api/logout**
 http method: POST
 
