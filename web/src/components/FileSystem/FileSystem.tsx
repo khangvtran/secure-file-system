@@ -8,6 +8,10 @@ type Props = {
     logoutError: string
 };
 
+function joinPath(base: string, name: string): string {
+    return base ? `${base}/${name}` : name
+}
+
 export default function FileSystem({logout, logoutError}: Props) {
     // what user is currently typing
     // inputValue is a useState, it is set with every keystroke onChange of the filter input box
@@ -21,16 +25,20 @@ export default function FileSystem({logout, logoutError}: Props) {
 
     const [directoryEntries, setDirectoryEntries] = useState<DirectoryEntry[]>([])
 
+    // set directory Content Error as a stateHook to enable the error message display
+    // if there is issue with the directory fetching process
     const [dirContentErr, setDirContentErr] = useState("")
 
     useEffect( () => {
         async function getDirContents() {
             try {
+                // URL encoding to handle directories whose names contain special character
                 const encodedPath = currentPath
                     .split("/")
                     .filter((segment) => segment !== "")
                     .map((segment) => encodeURIComponent(segment))
                     .join("/")
+                // if encodedPath was formed, use it as the directory path, else, use the root diredctory
                 const url = encodedPath ? `/api/files/${encodedPath}` : "/api/files/";
                 const response = await fetch(url, {
                         credentials: "include",
