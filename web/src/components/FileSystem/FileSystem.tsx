@@ -1,8 +1,7 @@
 import "./FileSystem.css";
-import {directoryEntries} from "./mock";
 import {sortableTable} from "../SortableTable/SortableTable";
 import {DirectoryEntry} from "./FileSystemType";
-import {useMemo, useState} from "react";
+import React, {useEffect, useMemo, useState} from "react";
 
 type Props = {
     logout: () => void;
@@ -11,38 +10,78 @@ type Props = {
 
 export default function FileSystem({logout, logoutError}: Props) {
     // what user is currently typing
-    // inputValue is a useState, it is set with every key stroke onChange of the filter input box
+    // inputValue is a useState, it is set with every keystroke onChange of the filter input box
     const [inputValue, setInputValue] = useState("");
 
     // what is actually used to filter the table
     // appliedFilter is a useState, it is set onClick with the button
-    const [appliedFilter, setAppliedFilter] = useState("");
+    const [appliedFilter, setAppliedFilter] = useState("")
+
+    const [currentPath, setCurrentPath] = useState("") // starting directory
+
+    const [directoryEntries, setDirectoryEntries] = useState<DirectoryEntry[]>([])
+
+    const [dirContentErr, setDirContentErr] = useState("")
+
+    useEffect( () => {
+        async function getDirContents() {
+            try {
+                const encodedPath = currentPath
+                    .split("/")
+                    .filter((segment) => segment !== "")
+                    .map((segment) => encodeURIComponent(segment))
+                    .join("/")
+                const url = encodedPath ? `/api/files/${encodedPath}` : "/api/files/";
+                const response = await fetch(url, {
+                        credentials: "include",
+                    })
+                if (!response.ok) {
+                    const message = await response.text()
+                    setDirContentErr(message || "Get directory content failed")
+                    return
+                }
+                const data = await response.json()
+                setDirectoryEntries(data["contents"]);
+            } catch {
+                setDirContentErr("get directory content failed, please check backend")
+            }
+        }
+        getDirContents()
+    }, [currentPath])
 
     // filteredEntries is a useMemo, it returns the entire diredirectoryEntries if appliedFIlter is empty,
     // else it only returns those entries that include the string of appliedFilter
     const filteredEntries = useMemo(() => {
         if (!appliedFilter.trim()) {
-            return directoryEntries;
+            return directoryEntries
         }
 
         return directoryEntries.filter((entry) =>
             entry.name.toLowerCase().includes(appliedFilter.toLowerCase())
-        );
-    }, [appliedFilter, directoryEntries]);
+        )
+    }, [appliedFilter, directoryEntries])
 
     const {directoryEntry, requestSort, sortCfg} = sortableTable(filteredEntries);
 
     const getClassNamesFor = (name: keyof DirectoryEntry): string => {
         if (!sortCfg.key) {
-            return "";
+            return ""
         }
-        return sortCfg.key === name ? sortCfg.order : "";
+        return sortCfg.key === name ? sortCfg.order : ""
+    }
+
+    const handleFilterSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
+        e.preventDefault()
+        setAppliedFilter(inputValue)
     };
 
-    const handleFilterSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        setAppliedFilter(inputValue);
-    };
+    const handleEntryClick = (entry: DirectoryEntry) => {
+        if (entry.type !== "dir") {
+            return;
+        }
+
+        //React will pass the current/old value of currentPath into that callback as prev.
+        setCurrentPath((prev) => joinPath(prev, entry.name));    };
 
     return (
         <div>
@@ -63,6 +102,7 @@ export default function FileSystem({logout, logoutError}: Props) {
                 Toggle sorting ascending/descending by clicking on the field name
             </div>
 
+            {dirContentErr && <div>Error while getting directory content: {dirContentErr}</div>}
             <table className="file-table">
                 <thead>
                 <tr>
@@ -90,17 +130,26 @@ export default function FileSystem({logout, logoutError}: Props) {
                             onClick={() => requestSort("size")}
                             className={getClassNamesFor("size")}
                         >
-                            Size
+                            Size (bytes)
                         </button>
                     </th>
                 </tr>
                 </thead>
 
-                {/*directoryEntry then is mapped into the row*/}
                 <tbody>
                 {directoryEntry.map((entry) => (
                     <tr key={entry.name}>
-                        <td>{entry.name}</td>
+                        <td>
+                            <button
+                                type="button"
+                                onClick={() => handleEntryClick(entry)}
+                                disabled={entry.type !== "dir"}
+                                className="name-button"
+                            >
+                                {entry.name}
+                            </button>
+                            {/*{dirContentErr && <div>dirContentErr</div>}*/}
+                        </td>
                         <td>{entry.type}</td>
                         <td>{entry.size}</td>
                     </tr>
