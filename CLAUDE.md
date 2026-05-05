@@ -4,7 +4,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a Teleport fullstack interview challenge: a directory browser web app with a Go backend and React/TypeScript frontend. Users authenticate and then browse the server's filesystem via a UI with filtering, sorting, and breadcrumb navigation.
+This is a Teleport fullstack interview challenge: a directory browser web app with a Go backend and React/TypeScript frontend. Users authenticate and then browse the server's filesystem via a UI with filtering, sorting, breadcrumb navigation, and URL-based state.
+
+## How to work with me
+
+- **Always operate in plan mode**: propose an approach and wait for approval before implementing.
+- **README.md is the hard requirement**: treat it as the source of truth. Actively check which checklist items are still outstanding before suggesting work.
+- **RFD (`rfd/0251-file-system.md`) is the design spec**: it is mostly correct but not final. When it conflicts with the README, the README wins. Proactively flag any gaps, inconsistencies, or weak security posture you notice in the RFD.
+
+## Outstanding features (not yet implemented)
+
+- URL-based navigation — app state (path, filter, sort, order) must be encoded in the URL and survive page refresh.
+- Breadcrumbs — clickable path segments for navigating to parent directories.
 
 ## Development Workflow
 
@@ -20,8 +31,6 @@ The server listens on `https://localhost:8080` (TLS only). Certificates are in `
 
 ### Dev server (fast iteration)
 
-Run both together:
-
 ```bash
 # Terminal 1 — Go backend
 go build && ./fs4
@@ -30,12 +39,12 @@ go build && ./fs4
 cd web && pnpm start
 ```
 
-Access the app at `http://localhost:3000`. Accessing port 8080 directly serves the embedded (stale) UI.
+Access the app at `http://localhost:3000`. Port 8080 serves the embedded (stale) UI.
 
 ### Frontend commands (run from `web/`)
 
 ```bash
-pnpm test          # Run Vitest tests (watch mode)
+pnpm test          # Vitest (watch mode)
 pnpm lint          # oxlint
 pnpm format        # oxfmt on src/**/*.{ts,tsx}
 pnpm type-check    # tsc --build
@@ -52,28 +61,26 @@ go test ./api/ -run TestResolveSafeDir # Run a single Go test
 
 ### Backend (`api/` package)
 
-- **`api.go`** — `NewServer()` wires up all routes and returns a `*Server`. Routes: `/api/login`, `/api/logout`, `/api/session`, `/api/files/{dirpath...}`, plus static asset serving with a SPA fallback to `index.html`.
-- **`types.go`** — Shared types: `Server`, `Session`, `LoginRequest/Response`, `DirectoryEntry`, `DirectoryResponse`.
-- **`users.go`** — Hardcoded users (`user0`/`dummypassword0`, `user1`/`dummypassword1`, `user2`/`dummypassword2`) with bcrypt hashing at startup. Passwords are stored only as bcrypt hashes in memory.
-- **`login.go`** — POST `/api/login`: validates credentials with bcrypt, creates a UUID session stored in-memory, sets an `HttpOnly; Secure; SameSite=Lax` cookie with 120-minute TTL.
-- **`session.go`** — GET `/api/session`: validates the session cookie and checks server-side expiry.
-- **`logout.go`** — POST `/api/logout`: deletes session from memory and clears cookie.
-- **`files.go`** — GET `/api/files/{dirpath...}`: session-gated, uses `resolveSafeDir` to prevent path traversal, serves `os.ReadDir` results as JSON.
-- **`utils.go`** — `resolveSafeDir`: path traversal prevention by anchoring all paths under the project root (`"."`). All `..` segments are cleaned before joining.
+Routes: `POST /api/login`, `POST /api/logout`, `GET /api/session`, `GET /api/files/{dirpath...}`, plus static asset serving with SPA fallback to `index.html`.
+
+Sessions are in-memory (`map[string]Session`). No database. Passwords are bcrypt-hashed at startup from hardcoded credentials.
 
 ### Frontend (`web/src/`)
 
-- **`boot.tsx`** — Entry point, renders `<App>` into `#root`.
-- **`App.tsx`** — Root component. On mount, calls `GET /api/session` to check auth state. Renders `<Login>` or `<FileSystem>` based on `isAuthenticated`. `finishedAuthentication` flag prevents flicker during the async session check.
-- **`components/Login/Login.tsx`** — Login form, POSTs credentials to `/api/login`, calls `onLogin()` prop on success.
-- **`components/FileSystem/FileSystem.tsx`** — Main file browser. Fetches directory contents from `/api/files/{path}` when `currentPath` changes. Filters (client-side substring match) and sorts via `sortableTable` hook. Clicking a directory entry updates `currentPath` via `setCurrentPath(prev => joinPath(prev, entry.name))`.
-- **`components/SortableTable/SortableTable.tsx`** — Custom hook `sortableTable(entries)` returns sorted entries, `requestSort(key)`, and current sort config.
-- **`components/FileSystem/FileSystemType.ts`** — `DirectoryEntry` type matching the Go API response.
+React + TypeScript. Use functional components only — no class components.
+
+Entry point: `boot.tsx` → `App.tsx`. `App` checks session on mount and renders either `<Login>` or `<FileSystem>`. The file browser fetches `/api/files/{path}` and performs client-side filtering (substring match) and sorting.
 
 ### Key design decisions
 
-- **TLS only**: `main.go` calls `ListenAndServeTLS` with certs from `cert-key/`. The `ListenAndServe` (plain HTTP) path is commented out.
-- **Path traversal prevention**: `resolveSafeDir` treats requested paths as absolute, strips leading `/`, joins under base dir, then checks the resolved path is still under `absBaseDir`.
-- **Session management**: Sessions are in-memory `map[string]Session` on the `Server` struct. No database. Sessions expire after 120 minutes; expiry is checked server-side on every authenticated request.
-- **URL encoding**: Frontend encodes each path segment with `encodeURIComponent` before building the `/api/files/` URL to handle directory names with special characters.
-- **Embedded UI**: `go:embed web/dist` embeds the built frontend into the binary. The SPA fallback (`/` → `index.html`) enables client-side routing.
+- **TLS only**: `main.go` uses `ListenAndServeTLS`; plain HTTP is disabled.
+- **Path traversal prevention**: `resolveSafeDir` strips leading `/`, joins under the base dir, resolves the full path, then rejects anything that escapes `absBaseDir`.
+- **Session management**: UUID session IDs stored in-memory. Expiry (120 min) is enforced server-side on every authenticated request — not just client-side via cookie `MaxAge`.
+- **URL encoding**: each path segment is encoded with `encodeURIComponent` before building `/api/files/` URLs to handle special characters in directory names.
+- **Embedded UI**: `go:embed web/dist` bundles the frontend into the binary.
+
+## Code style
+
+- **Go**: follow the error handling patterns already established in the `api/` package.
+- **React/TypeScript**: functional components only.
+- **Testing**: use judgment — prioritize security-critical paths (auth, path traversal) and any logic with non-obvious edge cases.
