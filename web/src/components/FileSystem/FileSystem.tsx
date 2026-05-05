@@ -2,7 +2,7 @@ import "./FileSystem.css";
 import { SortCfg, SortOrder, sortableTable } from "../SortableTable/SortableTable";
 import { DirectoryEntry } from "./FileSystemType";
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 type Props = {
     logout: () => void;
@@ -31,6 +31,17 @@ export default function FileSystem({logout, logoutError}: Props) {
     const sortKey       = (searchParams.get("sort")   ?? null) as keyof DirectoryEntry | null;
     const sortOrder     = (searchParams.get("order")  ?? "asc") as SortOrder;
     const sortCfg       = useMemo<SortCfg>(() => ({ key: sortKey, order: sortOrder }), [sortKey, sortOrder]);
+
+    const breadcrumbs = useMemo(() => {
+        const segments = currentPath.split("/").filter((s) => s !== "");
+        return [
+            { label: "root", path: "" },
+            ...segments.map((seg, i) => ({
+                label: seg,
+                path: segments.slice(0, i + 1).join("/"),
+            })),
+        ];
+    }, [currentPath]);
 
     const [inputValue, setInputValue] = useState(appliedFilter);
     useEffect(() => { setInputValue(appliedFilter); }, [appliedFilter]);
@@ -99,6 +110,23 @@ export default function FileSystem({logout, logoutError}: Props) {
 
     return (
         <div>
+            <nav className="breadcrumbs">
+                {breadcrumbs.map((crumb, i) => {
+                    const isLast = i === breadcrumbs.length - 1;
+                    return (
+                        <span key={i}>
+                            {i > 0 && <span className="breadcrumb-separator"> / </span>}
+                            {isLast ? (
+                                <span className="breadcrumb-current">{crumb.label}</span>
+                            ) : (
+                                <Link to={`/files/${encodePath(crumb.path)}`} className="breadcrumb-link">
+                                    {crumb.label}
+                                </Link>
+                            )}
+                        </span>
+                    );
+                })}
+            </nav>
             <form className="filter-row" onSubmit={handleFilterSubmit}>
                 <input
                     type="text"

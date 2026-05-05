@@ -46,3 +46,25 @@ button {
 .logout-button {
     margin-top: 8px;
 }
+
+.breadcrumbs {
+    margin-bottom: 10px;
+    font-size: 0.95em;
+}
+
+.breadcrumb-link {
+    color: #0066cc;
+    text-decoration: none;
+}
+
+.breadcrumb-link:hover {
+    text-decoration: underline;
+}
+
+.breadcrumb-current {
+    font-weight: bold;
+}
+
+.breadcrumb-separator {
+    color: #666;
+}
