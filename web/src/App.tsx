@@ -1,5 +1,6 @@
 import FileSystem from "./components/FileSystem/FileSystem";
 import Login from "./components/Login/Login";
+import { Navigate, Route, Routes } from "react-router";
 import {useEffect, useState} from "react";
 
 export function App() {
@@ -58,6 +59,11 @@ export function App() {
 
     if (!finishedAuthentication) return <div>Verifying authentication...</div>
     if (!isAuthenticated) return <Login onLogin={onLogin} />
-    return <FileSystem logout={onLogout} logoutError={logoutErr}></FileSystem>
+    return (
+        <Routes>
+            <Route path="/files/*" element={<FileSystem logout={onLogout} logoutError={logoutErr} />} />
+            <Route path="*" element={<Navigate to="/files/" replace />} />
+        </Routes>
+    );
 
 }

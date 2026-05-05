@@ -1,7 +1,8 @@
 import "./FileSystem.css";
-import {sortableTable} from "../SortableTable/SortableTable";
-import {DirectoryEntry} from "./FileSystemType";
-import React, {useEffect, useMemo, useState} from "react";
+import { SortCfg, SortOrder, sortableTable } from "../SortableTable/SortableTable";
+import { DirectoryEntry } from "./FileSystemType";
+import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 
 type Props = {
     logout: () => void;
@@ -12,37 +13,44 @@ function joinPath(base: string, name: string): string {
     return base ? `${base}/${name}` : name
 }
 
+function encodePath(path: string): string {
+    return path
+        .split("/")
+        .filter((s) => s !== "")
+        .map((s) => encodeURIComponent(s))
+        .join("/");
+}
+
 export default function FileSystem({logout, logoutError}: Props) {
-    // what user is currently typing
-    // inputValue is a useState, it is set with every keystroke onChange of the filter input box
-    const [inputValue, setInputValue] = useState("");
+    const navigate = useNavigate();
+    const { '*': rawPath } = useParams();
+    const currentPath = rawPath ?? "";
 
-    // what is actually used to filter the table
-    // appliedFilter is a useState, it is set onClick with the button
-    const [appliedFilter, setAppliedFilter] = useState("")
+    const [searchParams, setSearchParams] = useSearchParams();
+    const appliedFilter = searchParams.get("filter")  ?? "";
+    const sortKey       = (searchParams.get("sort")   ?? null) as keyof DirectoryEntry | null;
+    const sortOrder     = (searchParams.get("order")  ?? "asc") as SortOrder;
+    const sortCfg       = useMemo<SortCfg>(() => ({ key: sortKey, order: sortOrder }), [sortKey, sortOrder]);
 
-    const [currentPath, setCurrentPath] = useState("") // starting directory
+    const [inputValue, setInputValue] = useState(appliedFilter);
+    useEffect(() => { setInputValue(appliedFilter); }, [appliedFilter]);
 
     const [directoryEntries, setDirectoryEntries] = useState<DirectoryEntry[]>([])
-
-    // set directory Content Error as a stateHook to enable the error message display
-    // if there is issue with the directory fetching process
     const [dirContentErr, setDirContentErr] = useState("")
 
-    useEffect( () => {
+    function updateFilterSort(filter: string, sort: keyof DirectoryEntry | null, order: SortOrder) {
+        const params = new URLSearchParams();
+        if (filter) params.set("filter", filter);
+        if (sort)   params.set("sort",   sort);
+        if (order !== "asc") params.set("order", order);
+        setSearchParams(params, { replace: true });
+    }
+
+    useEffect(() => {
         async function getDirContents() {
             try {
-                // URL encoding to handle directories whose names contain special character
-                const encodedPath = currentPath
-                    .split("/")
-                    .filter((segment) => segment !== "")
-                    .map((segment) => encodeURIComponent(segment))
-                    .join("/")
-                // if encodedPath was formed, use it as the directory path, else, use the root diredctory
-                const url = encodedPath ? `/api/files/${encodedPath}` : "/api/files/";
-                const response = await fetch(url, {
-                        credentials: "include",
-                    })
+                const url = currentPath ? `/api/files/${encodePath(currentPath)}` : "/api/files/";
+                const response = await fetch(url, { credentials: "include" })
                 if (!response.ok) {
                     const message = await response.text()
                     setDirContentErr(message || "Get directory content failed")
@@ -50,6 +58,7 @@ export default function FileSystem({logout, logoutError}: Props) {
                 }
                 const data = await response.json()
                 setDirectoryEntries(data["contents"]);
+                setDirContentErr("");
             } catch {
                 setDirContentErr("get directory content failed, please check backend")
             }
@@ -57,39 +66,36 @@ export default function FileSystem({logout, logoutError}: Props) {
         getDirContents()
     }, [currentPath])
 
-    // filteredEntries is a useMemo, it returns the entire diredirectoryEntries if appliedFIlter is empty,
-    // else it only returns those entries that include the string of appliedFilter
     const filteredEntries = useMemo(() => {
         if (!appliedFilter.trim()) {
             return directoryEntries
         }
-
         return directoryEntries.filter((entry) =>
             entry.name.toLowerCase().includes(appliedFilter.toLowerCase())
         )
     }, [appliedFilter, directoryEntries])
 
-    const {directoryEntry, requestSort, sortCfg} = sortableTable(filteredEntries);
+    const handleSetSortCfg = (cfg: SortCfg) => {
+        updateFilterSort(appliedFilter, cfg.key, cfg.order);
+    };
+
+    const { directoryEntry, requestSort } = sortableTable(filteredEntries, sortCfg, handleSetSortCfg);
 
     const getClassNamesFor = (name: keyof DirectoryEntry): string => {
-        if (!sortCfg.key) {
-            return ""
-        }
+        if (!sortCfg.key) return ""
         return sortCfg.key === name ? sortCfg.order : ""
     }
 
-    const handleFilterSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
+    const handleFilterSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault()
-        setAppliedFilter(inputValue)
+        updateFilterSort(inputValue, sortCfg.key, sortCfg.order);
     };
 
     const handleEntryClick = (entry: DirectoryEntry) => {
-        if (entry.type !== "dir") {
-            return;
-        }
-
-        //React will pass the current/old value of currentPath into that callback as prev.
-        setCurrentPath((prev) => joinPath(prev, entry.name));    };
+        if (entry.type !== "dir") return;
+        setInputValue("");
+        navigate(`/files/${encodePath(joinPath(currentPath, entry.name))}`);
+    };
 
     return (
         <div>
@@ -156,7 +162,6 @@ export default function FileSystem({logout, logoutError}: Props) {
                             >
                                 {entry.name}
                             </button>
-                            {/*{dirContentErr && <div>dirContentErr</div>}*/}
                         </td>
                         <td>{entry.type}</td>
                         <td>{entry.size}</td>

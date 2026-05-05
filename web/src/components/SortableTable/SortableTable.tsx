@@ -1,28 +1,27 @@
 import { DirectoryEntry } from "../FileSystem/FileSystemType";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
-type SortOrder = "desc" | "asc";
+export type SortOrder = "desc" | "asc";
 
-interface SortCfg {
+export interface SortCfg {
     key: keyof DirectoryEntry | null;
     order: SortOrder;
 }
 
-export const sortableTable = (data: DirectoryEntry[]) => {
-    const [sortCfg, setSortCfg] = useState<SortCfg>({
-        key: null,
-        order: "asc",
-    });
-
+export const sortableTable = (
+    data: DirectoryEntry[],
+    sortCfg: SortCfg,
+    setSortCfg: (cfg: SortCfg) => void,
+) => {
     const sortedData = useMemo(() => {
         const sortableItems = [...data];
 
         if (sortCfg.key !== null) {
             sortableItems.sort((a, b) => {
-                if (a[sortCfg.key] < b[sortCfg.key]) {
+                if (a[sortCfg.key!] < b[sortCfg.key!]) {
                     return sortCfg.order === "asc" ? -1 : 1;
                 }
-                if (a[sortCfg.key] > b[sortCfg.key]) {
+                if (a[sortCfg.key!] > b[sortCfg.key!]) {
                     return sortCfg.order === "asc" ? 1 : -1;
                 }
                 return 0;
