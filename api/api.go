@@ -1,6 +1,7 @@
 package api
 
 import (
+	"crypto/tls"
 	"io/fs"
 	"net/http"
 )
@@ -41,6 +42,12 @@ func (s *Server) ListenAndServe(addr string) error {
 }
 
 func (s *Server) ListenAndServeTLS(addr string, cert string, key string) error {
-	return http.ListenAndServeTLS(addr, cert, key, s.handler)
-
+	srv := &http.Server{
+		Addr:    addr,
+		Handler: s.handler,
+		TLSConfig: &tls.Config{
+			MinVersion: tls.VersionTLS13,
+		},
+	}
+	return srv.ListenAndServeTLS(cert, key)
 }
