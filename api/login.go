@@ -42,11 +42,12 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	sessionID := uuid.NewString()
 	ttl := time.Now().Add(120 * time.Minute)
 
-	// in memory session
+	s.mu.Lock()
 	s.sessions[sessionID] = Session{
 		Username: loginRequest.Username,
 		Expiry:   ttl,
 	}
+	s.mu.Unlock()
 
 	// set the client cookie
 	http.SetCookie(w, &http.Cookie{

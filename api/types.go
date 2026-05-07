@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -16,7 +17,7 @@ type Server struct {
 	handler             http.Handler
 	usersHashedPassword map[string]string  // username string -> hashed password string
 	sessions            map[string]Session // sessionID string -> Session{} instance
-	//sessions map[string]string // sessionID string -> username string
+	mu                  sync.RWMutex
 }
 
 // Login

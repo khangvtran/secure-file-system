@@ -2,6 +2,7 @@ package api
 
 import (
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,6 +11,32 @@ import (
 
 func (s Session) isExpired() bool {
 	return s.Expiry.Before(time.Now())
+}
+
+// requireSession validates the session cookie on r and returns the session and
+// its ID. On failure it writes a 401 response and returns false.
+func (s *Server) requireSession(w http.ResponseWriter, r *http.Request) (Session, string, bool) {
+	c, err := r.Cookie("session_id")
+	if err != nil {
+		http.Error(w, "Unauthorized. Missing or invalid cookie", http.StatusUnauthorized)
+		return Session{}, "", false
+	}
+	sessionID := c.Value
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	sess, ok := s.sessions[sessionID]
+	if !ok {
+		http.Error(w, "Unauthorized. Session ID not found", http.StatusUnauthorized)
+		return Session{}, "", false
+	}
+	if sess.isExpired() {
+		delete(s.sessions, sessionID)
+		http.Error(w, "session expired", http.StatusUnauthorized)
+		return Session{}, "", false
+	}
+	return sess, sessionID, true
 }
 
 func resolveSafeDir(baseDir string, requestedPath string) (string, error) {
