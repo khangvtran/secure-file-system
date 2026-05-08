@@ -8,7 +8,7 @@ export interface SortCfg {
     order: SortOrder;
 }
 
-export const sortableTable = (
+export const useSortableTable = (
     data: DirectoryEntry[],
     sortCfg: SortCfg,
     setSortCfg: (cfg: SortCfg) => void,

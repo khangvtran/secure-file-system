@@ -1,5 +1,5 @@
 import "./FileSystem.css";
-import { SortCfg, SortOrder, sortableTable } from "../SortableTable/SortableTable";
+import { SortCfg, SortOrder, useSortableTable } from "../SortableTable/SortableTable";
 import { DirectoryEntry } from "./FileSystemType";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -30,17 +30,17 @@ export default function FileSystem({logout, logoutError}: Props) {
     const appliedFilter = searchParams.get("filter")  ?? "";
     const sortKey       = (searchParams.get("sort")   ?? null) as keyof DirectoryEntry | null;
     const sortOrder     = (searchParams.get("order")  ?? "asc") as SortOrder;
-    const sortCfg       = useMemo<SortCfg>(() => ({ key: sortKey, order: sortOrder }), [sortKey, sortOrder]);
+    const sortCfg: SortCfg = { key: sortKey, order: sortOrder };
 
     const breadcrumbs = useMemo(() => {
         const segments = currentPath.split("/").filter((s) => s !== "");
-        return [
-            { label: "root", path: "" },
-            ...segments.map((seg, i) => ({
-                label: seg,
-                path: segments.slice(0, i + 1).join("/"),
-            })),
-        ];
+        const crumbs: { label: string; path: string }[] = [{ label: "root", path: "" }];
+        let acc = "";
+        for (const seg of segments) {
+            acc = acc ? `${acc}/${seg}` : seg;
+            crumbs.push({ label: seg, path: acc });
+        }
+        return crumbs;
     }, [currentPath]);
 
     const [inputValue, setInputValue] = useState(appliedFilter);
@@ -58,10 +58,11 @@ export default function FileSystem({logout, logoutError}: Props) {
     }
 
     useEffect(() => {
+        const controller = new AbortController();
         async function getDirContents() {
             try {
                 const url = currentPath ? `/api/files/${encodePath(currentPath)}` : "/api/files/";
-                const response = await fetch(url, { credentials: "include" })
+                const response = await fetch(url, { credentials: "include", signal: controller.signal })
                 if (!response.ok) {
                     const message = await response.text()
                     setDirContentErr(message || "Get directory content failed")
@@ -70,11 +71,13 @@ export default function FileSystem({logout, logoutError}: Props) {
                 const data = await response.json()
                 setDirectoryEntries(data["contents"]);
                 setDirContentErr("");
-            } catch {
+            } catch (e) {
+                if (e instanceof DOMException && e.name === "AbortError") return;
                 setDirContentErr("get directory content failed, please check backend")
             }
         }
         getDirContents()
+        return () => controller.abort();
     }, [currentPath])
 
     const filteredEntries = useMemo(() => {
@@ -86,11 +89,11 @@ export default function FileSystem({logout, logoutError}: Props) {
         )
     }, [appliedFilter, directoryEntries])
 
-    const handleSetSortCfg = (cfg: SortCfg) => {
-        updateFilterSort(appliedFilter, cfg.key, cfg.order);
-    };
-
-    const { directoryEntry, requestSort } = sortableTable(filteredEntries, sortCfg, handleSetSortCfg);
+    const { directoryEntry, requestSort } = useSortableTable(
+        filteredEntries,
+        sortCfg,
+        (cfg) => updateFilterSort(appliedFilter, cfg.key, cfg.order),
+    );
 
     const getClassNamesFor = (name: keyof DirectoryEntry): string => {
         if (!sortCfg.key) return ""

@@ -12,7 +12,6 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// requireSession's deferred unlock has already run; take a fresh write lock to delete.
 	s.mu.Lock()
 	delete(s.sessions, sessionID)
 	s.mu.Unlock()

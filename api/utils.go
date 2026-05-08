@@ -23,16 +23,21 @@ func (s *Server) requireSession(w http.ResponseWriter, r *http.Request) (Session
 	}
 	sessionID := c.Value
 
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
+	s.mu.RLock()
 	sess, ok := s.sessions[sessionID]
+	s.mu.RUnlock()
+
 	if !ok {
 		http.Error(w, "Unauthorized. Session ID not found", http.StatusUnauthorized)
 		return Session{}, "", false
 	}
 	if sess.isExpired() {
-		delete(s.sessions, sessionID)
+		s.mu.Lock()
+		// Re-check after lock upgrade: another goroutine may have already deleted it.
+		if s2, still := s.sessions[sessionID]; still && s2.isExpired() {
+			delete(s.sessions, sessionID)
+		}
+		s.mu.Unlock()
 		http.Error(w, "session expired", http.StatusUnauthorized)
 		return Session{}, "", false
 	}
