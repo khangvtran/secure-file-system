@@ -62,6 +62,22 @@ func TestLogin(t *testing.T) {
 			wantStatus: http.StatusMethodNotAllowed,
 			wantCookie: false,
 		},
+		// Empty username is a valid JSON decode but maps to no entry in usersHashedPassword.
+		{
+			name:       "empty username",
+			method:     http.MethodPost,
+			body:       `{"username":"","password":"dummypassword0"}`,
+			wantStatus: http.StatusUnauthorized,
+			wantCookie: false,
+		},
+		// A body with no fields decodes to the zero value — empty username — same result.
+		{
+			name:       "empty body fields",
+			method:     http.MethodPost,
+			body:       `{}`,
+			wantStatus: http.StatusUnauthorized,
+			wantCookie: false,
+		},
 	}
 
 	for _, tc := range tests {
@@ -111,6 +127,63 @@ func TestLogin_ResponseBody(t *testing.T) {
 	}
 	if resp.Message == "" {
 		t.Error("expected non-empty message in login response")
+	}
+}
+
+// TestLogin_CookieSecurityAttributes verifies that the session cookie returned on a
+// successful login carries the security flags required by the design spec: HttpOnly
+// (prevents JS access), Secure (HTTPS-only), SameSite=Lax (CSRF mitigation), and
+// Path=/ (cookie is sent for all API routes).
+func TestLogin_CookieSecurityAttributes(t *testing.T) {
+	s := newTestServer(t)
+	req := httptest.NewRequest(http.MethodPost, "/api/login", strings.NewReader(
+		`{"username":"user0","password":"dummypassword0"}`,
+	))
+	rec := httptest.NewRecorder()
+	s.login(rec, req)
+
+	assertStatus(t, rec, http.StatusOK)
+
+	var cookie *http.Cookie
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == "session_id" {
+			cookie = c
+			break
+		}
+	}
+	if cookie == nil {
+		t.Fatal("session_id cookie missing")
+	}
+	if !cookie.HttpOnly {
+		t.Error("expected HttpOnly=true on session cookie")
+	}
+	if !cookie.Secure {
+		t.Error("expected Secure=true on session cookie")
+	}
+	if cookie.SameSite != http.SameSiteLaxMode {
+		t.Errorf("SameSite = %v, want %v", cookie.SameSite, http.SameSiteLaxMode)
+	}
+	if cookie.Path != "/" {
+		t.Errorf("Path = %q, want %q", cookie.Path, "/")
+	}
+}
+
+// TestLogin_DoubleLogin verifies that logging in twice with the same credentials
+// creates two independent sessions rather than overwriting the first. Both session
+// IDs must be present in server state simultaneously with distinct values.
+func TestLogin_DoubleLogin(t *testing.T) {
+	s := newTestServer(t)
+	cookie1 := loginAndGetCookie(t, s)
+	cookie2 := loginAndGetCookie(t, s)
+
+	if cookie1.Value == cookie2.Value {
+		t.Error("expected distinct session IDs for two logins, got same value")
+	}
+	if _, ok := s.sessions[cookie1.Value]; !ok {
+		t.Errorf("first session %q missing from server state after second login", cookie1.Value)
+	}
+	if _, ok := s.sessions[cookie2.Value]; !ok {
+		t.Errorf("second session %q missing from server state", cookie2.Value)
 	}
 }
 

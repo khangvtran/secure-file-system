@@ -42,10 +42,10 @@ func TestFiles(t *testing.T) {
 			wantStatus: http.StatusNotFound,
 		},
 		{
-			name:    "no cookie",
-			method:  http.MethodGet,
-			dirpath: "",
-			setup:   func(t *testing.T, s *Server) *http.Cookie { return nil },
+			name:       "no cookie",
+			method:     http.MethodGet,
+			dirpath:    "",
+			setup:      func(t *testing.T, s *Server) *http.Cookie { return nil },
 			wantStatus: http.StatusUnauthorized,
 		},
 		{
@@ -74,6 +74,27 @@ func TestFiles(t *testing.T) {
 				return loginAndGetCookie(t, s)
 			},
 			wantStatus: http.StatusMethodNotAllowed,
+		},
+		// testdata/ is a known subdirectory of the package directory; listing it
+		// verifies that non-empty dirpath values are joined and read correctly.
+		{
+			name:    "valid session — existing subdirectory",
+			method:  http.MethodGet,
+			dirpath: "testdata",
+			setup: func(t *testing.T, s *Server) *http.Cookie {
+				return loginAndGetCookie(t, s)
+			},
+			wantStatus: http.StatusOK,
+		},
+		// A regular file is not a directory; os.ReadDir on it returns an error → 404.
+		{
+			name:    "valid session — file path instead of directory",
+			method:  http.MethodGet,
+			dirpath: "testdata/sample.txt",
+			setup: func(t *testing.T, s *Server) *http.Cookie {
+				return loginAndGetCookie(t, s)
+			},
+			wantStatus: http.StatusNotFound,
 		},
 	}
 
@@ -153,5 +174,72 @@ func TestFiles_TraversalIsClamped(t *testing.T) {
 		// If somehow base/etc exists, the response must still be within the base directory.
 		// Listing it is acceptable; serving /etc on the host would not be.
 		t.Log("clamped path resolved to an existing directory — verify it is within base dir")
+	}
+}
+
+// TestFiles_AbsolutePathIsClamped verifies that a dirpath beginning with "/" is handled
+// the same as a traversal attempt: resolveSafeDir strips the leading slash and clamps
+// the path inside the base directory, so the handler must NOT return 400 (bad request).
+func TestFiles_AbsolutePathIsClamped(t *testing.T) {
+	s := newTestServer(t)
+	cookie := loginAndGetCookie(t, s)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/files//etc", nil)
+	req.SetPathValue("dirpath", "/etc")
+	req.AddCookie(cookie)
+	rec := httptest.NewRecorder()
+	s.files(rec, req)
+
+	if rec.Code == http.StatusBadRequest {
+		t.Errorf("absolute dirpath should be clamped, not rejected with 400 (got %d)", rec.Code)
+	}
+}
+
+// TestFiles_EntryTypeAccuracy verifies that entries in a directory listing carry the
+// correct Type field. It relies on api/testdata/ containing both a subdirectory ("subdir")
+// and a regular file ("sample.txt"), and also checks that every entry has a non-empty
+// Name and a non-negative Size.
+func TestFiles_EntryTypeAccuracy(t *testing.T) {
+	s := newTestServer(t)
+	cookie := loginAndGetCookie(t, s)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/files/testdata", nil)
+	req.SetPathValue("dirpath", "testdata")
+	req.AddCookie(cookie)
+	rec := httptest.NewRecorder()
+	s.files(rec, req)
+
+	assertStatus(t, rec, http.StatusOK)
+
+	var resp DirectoryResponse
+	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
+		t.Fatalf("failed to decode response: %v", err)
+	}
+
+	entryByName := make(map[string]DirectoryEntry)
+	for _, e := range resp.Contents {
+		if e.Name == "" {
+			t.Error("found entry with empty Name")
+		}
+		if e.Size < 0 {
+			t.Errorf("entry %q has negative Size %d", e.Name, e.Size)
+		}
+		entryByName[e.Name] = e
+	}
+
+	subdir, ok := entryByName["subdir"]
+	if !ok {
+		t.Fatal("expected entry 'subdir' in testdata listing")
+	}
+	if subdir.Type != EntryTypeDir {
+		t.Errorf("'subdir' Type = %q, want %q", subdir.Type, EntryTypeDir)
+	}
+
+	file, ok := entryByName["sample.txt"]
+	if !ok {
+		t.Fatal("expected entry 'sample.txt' in testdata listing")
+	}
+	if file.Type != EntryTypeFile {
+		t.Errorf("'sample.txt' Type = %q, want %q", file.Type, EntryTypeFile)
 	}
 }

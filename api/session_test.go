@@ -55,6 +55,23 @@ func TestSession(t *testing.T) {
 			},
 			wantStatus: http.StatusMethodNotAllowed,
 		},
+		// Confirms that the method guard rejects all non-GET methods, not just POST.
+		{
+			name:   "wrong http method PUT",
+			method: http.MethodPut,
+			setup: func(t *testing.T, s *Server) *http.Cookie {
+				return loginAndGetCookie(t, s)
+			},
+			wantStatus: http.StatusMethodNotAllowed,
+		},
+		{
+			name:   "wrong http method DELETE",
+			method: http.MethodDelete,
+			setup: func(t *testing.T, s *Server) *http.Cookie {
+				return loginAndGetCookie(t, s)
+			},
+			wantStatus: http.StatusMethodNotAllowed,
+		},
 	}
 
 	for _, tc := range tests {

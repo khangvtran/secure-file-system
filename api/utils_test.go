@@ -44,6 +44,22 @@ func TestResolveSafeDir(t *testing.T) {
 			want:        baseDir,
 			expectError: false,
 		},
+		// A dirpath that starts with "/" looks like an absolute path but is treated as
+		// relative: the leading slash is consumed by the "/"+ prefix trick, leaving
+		// "etc/passwd" which gets clamped within baseDir rather than escaping to the OS root.
+		{
+			name:        "absolute-looking path is clamped within base dir",
+			requested:   "/etc/passwd",
+			want:        filepath.Join(baseDir, "etc/passwd"),
+			expectError: false,
+		},
+		// A lone "/" reduces to the same result as an empty path: both resolve to baseDir.
+		{
+			name:        "slash-only path resolves to base dir",
+			requested:   "/",
+			want:        baseDir,
+			expectError: false,
+		},
 	}
 
 	for _, tc := range tests {

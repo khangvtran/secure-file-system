@@ -56,6 +56,15 @@ func TestLogout(t *testing.T) {
 			},
 			wantStatus: http.StatusMethodNotAllowed,
 		},
+		// Confirms that the method guard is not accidentally limited to rejecting only GET.
+		{
+			name:   "wrong http method PUT",
+			method: http.MethodPut,
+			setup: func(t *testing.T, s *Server) *http.Cookie {
+				return loginAndGetCookie(t, s)
+			},
+			wantStatus: http.StatusMethodNotAllowed,
+		},
 	}
 
 	for _, tc := range tests {
@@ -75,6 +84,28 @@ func TestLogout(t *testing.T) {
 			assertStatus(t, rec, tc.wantStatus)
 		})
 	}
+}
+
+// TestLogout_DoubleLogout verifies that a second logout attempt with the same cookie returns
+// 401. Once the session is deleted from server state the cookie no longer maps to a valid
+// session, so it must be treated identically to an unknown session ID.
+func TestLogout_DoubleLogout(t *testing.T) {
+	s := newTestServer(t)
+	cookie := loginAndGetCookie(t, s)
+
+	// First logout — must succeed.
+	req1 := httptest.NewRequest(http.MethodPost, "/api/logout", nil)
+	req1.AddCookie(cookie)
+	rec1 := httptest.NewRecorder()
+	s.logout(rec1, req1)
+	assertStatus(t, rec1, http.StatusNoContent)
+
+	// Second logout with the same now-invalidated cookie — must be rejected.
+	req2 := httptest.NewRequest(http.MethodPost, "/api/logout", nil)
+	req2.AddCookie(cookie)
+	rec2 := httptest.NewRecorder()
+	s.logout(rec2, req2)
+	assertStatus(t, rec2, http.StatusUnauthorized)
 }
 
 // TestLogout_ClearsSession verifies that a successful logout removes the session from server
