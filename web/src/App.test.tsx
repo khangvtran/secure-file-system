@@ -13,3 +13,19 @@ test('should render App component and show login when unauthenticated', async ()
 
   expect(await screen.findByText('Top Security File System')).toBeInTheDocument();
 });
+
+test('should render FileSystem when authenticated', async () => {
+  server.use(
+    http.get('/api/session', () => HttpResponse.json({}, { status: 200 })),
+    http.get('/api/files/', () => HttpResponse.json({ contents: [] })),
+  );
+  render(
+    <MemoryRouter initialEntries={['/files/']}>
+      <App />
+    </MemoryRouter>,
+  );
+
+  expect(
+    await screen.findByPlaceholderText(/filter table by name/i),
+  ).toBeInTheDocument();
+});
